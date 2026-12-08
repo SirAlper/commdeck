@@ -1,0 +1,18 @@
+[package]
+name = "commdeck"
+description = "A desktop communications manager: serial terminal, TCP/UDP tool, connections list and serial-TCP bridges."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+eframe.workspace = true
+egui.workspace = true
+
+[dev-dependencies]
+egui_kittest.workspace = true
+
+[lints]
+workspace = true

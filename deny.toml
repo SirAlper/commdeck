@@ -1,0 +1,47 @@
+# `cargo deny check`: dependency licenses, security advisories, duplicate versions and sources.
+# CommDeck is `MIT OR Apache-2.0` (ADR-0005); only permissive licenses compatible with both are
+# allowed. Vendored C++ is not a Cargo dependency and is not checked here (ADR-0005).
+
+[graph]
+all-features = true
+
+[advisories]
+# Every advisory (vulnerable, unmaintained, yanked) fails the check unless it is listed here with a reason.
+ignore = []
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+]
+confidence-threshold = 0.9
+
+# Exceptions are granted per crate, never globally, each with its reason (ADR-0005). All are
+# permissive and compatible with `MIT OR Apache-2.0`; the binary's notices must carry them.
+exceptions = [
+    # The default egui fonts, embedded as data: Noto Emoji (OFL-1.1) and Ubuntu-Light (Ubuntu Font
+    # Licence 1.0); the others are MIT. Both licenses allow bundling the fonts with software.
+    { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
+    # Draws the client-side window decorations on Wayland (winit -> sctk-adwaita -> tiny-skia); Linux only.
+    { crate = "tiny-skia", allow = ["BSD-3-Clause"] },
+    { crate = "tiny-skia-path", allow = ["BSD-3-Clause"] },
+    # A dependency of tiny-skia.
+    { crate = "arrayref", allow = ["BSD-2-Clause"] },
+    # The Windows clipboard backend of arboard (eframe's `clipboard` feature); Windows only.
+    { crate = "clipboard-win", allow = ["BSL-1.0"] },
+    { crate = "error-code", allow = ["BSL-1.0"] },
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Internal path dependencies carry a version too (needed for publishing), so they are not wildcards.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

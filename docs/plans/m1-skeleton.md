@@ -40,12 +40,13 @@ M1 has no ferrobridge work. Still recorded for ferrobridge: nothing, unless a fe
 
 ## Tasks
 
-### T1.1 — Workspace, lints and the empty application (TDD)
+### T1.1 — Workspace, lints and the empty application (TDD) · done 2026-12-08
 - **Action**:
   1. Root `Cargo.toml` with `members = ["crates/*"]`; `measure/` and `vendor/` stay outside the workspace. Dependency versions checked on 2026-12-08: `eframe` 0.38.0, `egui` 0.38.0, `egui_kittest` 0.38.0. `rust-version` = the highest MSRV among direct dependencies (read from their `Cargo.toml` while writing it).
   2. Test first, in `crates/commdeck/src/app.rs`: an `egui_kittest::Harness` renders `CommDeckApp::ui` and finds a label "CommDeck" and the version from `CARGO_PKG_VERSION`. Watch it fail, then write the app.
   3. `main.rs`: `eframe::run_native("CommDeck", NativeOptions { viewport: … with_title("CommDeck").with_min_inner_size(…) })`. No other UI.
   4. `commdeck-core/src/lib.rs`: the crate doc only, plus `#![forbid(unsafe_code)]` through the workspace lint. It gets content in M2/M3.
+- **Result**: the `egui_kittest` test failed first (no label), then passed with the view; it runs without a GPU (no `snapshot` feature). fmt, clippy `-D warnings`, test and doc are clean; `cargo +1.95 check` passes (MSRV). The binary starts and runs without errors on macOS. One deprecation met on the way: `CentralPanel::show_inside` is renamed `show` in egui 0.38.
 - **Mirror**: ferrobridge workspace lints and `clippy.toml`.
 - **Validate**:
   ```bash
@@ -56,25 +57,27 @@ M1 has no ferrobridge work. Still recorded for ferrobridge: nothing, unless a fe
   cargo run -p commdeck      # a window titled "CommDeck" opens (manual check, macOS)
   ```
 
-### T1.2 — Dependency policy (`cargo deny`)
+### T1.2 — Dependency policy (`cargo deny`) · done 2026-12-08
 - **Action**: `deny.toml` after ferrobridge's. The egui tree is expected to need license exceptions (for example the bundled fonts in `epaint_default_fonts`: `OFL-1.1`, `Ubuntu-font-1.0`); each one is allowed per crate with a comment, not globally. Any duplicate-version warning is left as a warning.
-- **Validate**: `cargo deny check` passes locally (`cargo-deny` 0.22.2 is installed).
+- **Result**: six crates needed a license outside the allow-list, each now allowed for that crate only: `epaint_default_fonts` (OFL-1.1, Ubuntu-font-1.0), `tiny-skia` and `tiny-skia-path` (BSD-3-Clause; Wayland window decorations), `arrayref` (BSD-2-Clause), `clipboard-win` and `error-code` (BSL-1.0; Windows only). 22 duplicate-version warnings from the winit/objc2/windows-sys tree are left as warnings. No advisories.
+- **Validate**: `cargo deny check` passes locally (`cargo-deny` 0.22.2 is installed). ✓
 
-### T1.3 — ADR-0001 and ADR-0005
+### T1.3 — ADR-0001 and ADR-0005 · written 2026-12-08, waiting for acceptance
 - **Action**: write both in the ADR format, status `proposed`, and ask the owner to accept them with the plan's completion. ADR-0001 records: egui/eframe (immediate mode, one crate for macOS and Linux, `egui_kittest` for tests) against iced, Slint and Tauri; plain OS threads + `crossbeam-channel` against tokio (`!Send` wrappers, FB-011); the `Driver` trait shape and bounded UI channels from architecture §2. ADR-0005 records the license of each vendored library, how it is taken (submodule, never edited), the `THIRD_PARTY_NOTICES` duty and the `deny.toml` exceptions from T1.2.
 - **Validate**: both linked from `docs/adr/README.md`; owner accepts.
 
-### T1.4 — README, issue template, AGENTS.md
+### T1.4 — README, issue template, AGENTS.md · done 2026-12-08
 - **Action**: `README.md` (status: pre-release; build: Rust stable, on Linux the eframe system packages from the CI job; links). `docs/ferrobridge-issue-template.md`. `AGENTS.md`: status M1, the real layout, `cargo run -p commdeck`.
 - **Validate**: every link in `README.md` resolves to a tracked file (`grep -o '](\([^)]*\))'` check); no assistant or tool vendor is named in tracked files (AGENTS.md).
 
-### T1.5 — CI
+### T1.5 — CI · written 2026-12-08, waiting for the GitHub repository
 - **Action**: `.github/workflows/ci.yml`:
   - `check` matrix `ubuntu-24.04`, `macos-15`: fmt, clippy `-D warnings`, test, doc. Linux installs the eframe build packages (`libxkbcommon-dev`, `libwayland-dev`, `libxcb-render0-dev`, `libxcb-shape0-dev`, `libxcb-xfixes0-dev`, `libgl1-mesa-dev` — confirmed against eframe 0.38's README while writing the job).
   - `deny`: `EmbarkStudios/cargo-deny-action`.
   - `msrv`: `cargo check --workspace --all-targets` on the declared `rust-version`.
   - No submodule checkout and no `socat`/`mosquitto` yet: nothing in M1 uses them. M2 adds the submodule, `socat` and the regeneration check; M6 adds `mosquitto`.
 - **Needs the owner**: the GitHub repository `SirAlper/commdeck` does not exist yet, and nothing has been pushed. Creating it (public or private) and the first push are the owner's decision; the plan stops before them and asks.
+- **Result so far**: the workflow parses (YAML), and every command in it passes locally on macOS, including the MSRV check on Rust 1.95. The Linux job is untested until the first push.
 - **Validate**: CI green on both operating systems for the M1 commit.
 
 ## Validation
@@ -98,8 +101,8 @@ gh run list --limit 1                     # CI green (after the owner's push)
 | CI cannot run before the owner creates the GitHub repository | Certain | Local validation first; ask before creating or pushing |
 
 ## Acceptance
-- [ ] T1.1: workspace builds; the window opens; the `egui_kittest` test passes; clippy and docs are clean
-- [ ] T1.2: `cargo deny check` passes, every exception has a reason
+- [x] T1.1: workspace builds; the window opens; the `egui_kittest` test passes; clippy and docs are clean
+- [x] T1.2: `cargo deny check` passes, every exception has a reason
 - [ ] T1.3: ADR-0001 and ADR-0005 written and accepted by the owner
-- [ ] T1.4: README, issue template, AGENTS.md updated; no assistant name in tracked files
+- [x] T1.4: README, issue template, AGENTS.md updated; no assistant name in tracked files
 - [ ] T1.5: CI green on `ubuntu-24.04` and `macos-15`
