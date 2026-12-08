@@ -6,9 +6,11 @@
 //! [`EndpointHandle`]: commands in, events out over a bounded channel. This crate depends on
 //! neither egui nor C++ nor an async runtime.
 
+pub mod bridge;
 mod driver;
 mod frame;
 pub mod net;
+pub mod profile;
 mod runtime;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;
