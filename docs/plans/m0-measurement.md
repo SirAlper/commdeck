@@ -3,7 +3,7 @@
 **Source PRD**: `docs/prd/commdeck.prd.md`
 **Selected Milestone**: M0 — Measurement: the ferrobridge coverage of the serial and MQTT libraries is known in numbers; a bind-or-fall-back decision is made for each.
 **Complexity**: Medium
-**Status**: in progress. Plan approved by the owner on 2026-12-08. T0.1–T0.5 are done (serial); T0.6 (Paho) and T0.7 (ADR-0002) are left. This file becomes the M0 report: when M0 ends, the sections Summary, Method, Numbers and Decision are filled in, as in ferrobridge's own M8 report.
+**Status**: in progress. Plan approved by the owner on 2026-12-08. T0.1–T0.6 are done (serial and Paho); T0.7 (ADR-0002) is left. This file becomes the M0 report: when M0 ends, the sections Summary, Method, Numbers and Decision are filled in, as in ferrobridge's own M8 report.
 
 ## Summary
 Bind two C++ communication libraries with ferrobridge 0.3 from crates.io, the way an outside user would, and measure how much of each is reachable from safe Rust: without configuration, with annotations, and with a small C++ facade. Every point of friction goes to `docs/ferrobridge-feedback.md`. M0 ends with ADR-0002: for each library, bind it with ferrobridge or fall back to a pure Rust crate (`serialport`, `rumqttc`). The priority rule of the PRD applies: annotations and a facade are tried, and counted, before any fallback.
@@ -26,7 +26,7 @@ No application or UI code is written in M0. The only code is measurement scripts
 | `docs/plans/m0-measurement.md` | CREATE → UPDATE | This plan, then the M0 report |
 | `measure/count_items.py`, `measure/serial/measure.sh`, `measure/serial/ferrobridge.toml` | CREATE (done) → UPDATE | Serial measurement (T0.1–T0.3); `list_ports` annotations if any (T0.3) |
 | `measure/serial/serial_ext.h`, `serial_ext.cc` | CREATE (done) | The facade; it moves to `crates/commdeck-serial/cpp/` in M2 if serial is bound |
-| `measure/mqtt/measure.sh`, `measure/mqtt/ferrobridge.toml` | CREATE | Paho measurement (T0.6) |
+| `measure/mqtt/measure.sh`, `measure/mqtt/ferrobridge.toml`, `measure/mqtt/mqtt_session.h/.cc` | CREATE (done) | Paho measurement and the `Session` facade (T0.6) |
 | `docs/ferrobridge-feedback.md` | UPDATE | Every friction, immediately |
 | `docs/adr/0002-c++-bindings-or-rust-crates.md`, `docs/adr/README.md`, `docs/adr/template.md` | CREATE | The decision (T0.7) |
 | `docs/prd/commdeck.prd.md` | UPDATE | M0 row: `in-progress` now, `complete` at the end |
@@ -85,10 +85,30 @@ The throwaway build crate of T0.4 lives outside the repo (session scratchpad); o
 - **Result**: all 8 bound; the free functions take `Pin<&mut ffi::Serial>`, not the wrapper: `serial::read_into(port.pin_mut(), &mut buf)` (FB-015, prediction 8). A test writes text and all 256 byte values in both directions over a `socat` pty pair and reads them back; `bytes_available` sees pending bytes; the port list prints `/dev/cu.*` devices.
 - **Also found**: one `ferrobridge.toml` cannot serve the bridge with and without the facade (FB-016); `measure.sh` cuts the file.
 
-### T0.6 — Paho MQTT C++
+### T0.6 — Paho MQTT C++ · done 2026-12-08
 - **Installability (checked 2026-12-08)**: Homebrew has only the C library (`libpaho-mqtt` 1.3.16, built with CMake and SSL, depends on `openssl@4`). `paho.mqtt.cpp` v1.6.0 (latest tag) needs CMake ≥ 3.13 (CMake 4.5.1 is installed), C++17, and either an installed Paho C ≥ 1.3.14 (`find_package(eclipse-paho-mqtt-c 1.3.14)`) or `PAHO_WITH_MQTT_C=ON` to build the C library from its submodule. SSL is on by default outside Windows. Ubuntu's `libpaho-mqttpp-dev`: not checked.
-- **Action**: clone `paho.mqtt.cpp` v1.6.0 with its submodule outside the repo. The coverage numbers need only the headers (C++ + `MQTTAsync.h`); build it (`PAHO_WITH_MQTT_C=ON`, `PAHO_WITH_SSL=OFF`, static, into `~/opt/paho`) only for a link test, and time it. One bridge over `mqtt/client.h`, `message.h`, `connect_options.h`, `topic.h`; count, annotate, and if needed sketch the `Session` facade from architecture §8.
-- **Validate**: for connect, subscribe, publish, receive: reachable from safe Rust or not, in numbers; with a local `mosquitto -p 18830` if a link test is done.
+- **Source**: `paho.mqtt.cpp` v1.6.0 (`c0b43a4`, 2026-02-24) with `externals/paho.mqtt.c` at `4a939dd`, cloned outside the repo. Built for the link test with `-G Ninja -DPAHO_WITH_MQTT_C=ON -DPAHO_WITH_SSL=OFF -DPAHO_BUILD_STATIC=ON -DPAHO_BUILD_SHARED=OFF` into `~/opt/paho`: 3 s, no warnings. The coverage numbers need only the headers.
+- **Denominator**: 207 items in the four headers of the plan (`client.h` 36, `message.h` 49, `connect_options.h` 100, `topic.h` 22). `measure/count_items.py` now also counts public `static const` members of classes (2 here; M8 excluded only type-trait helpers); the serial count is unchanged.
+- **Raw** (one bridge over the four headers): 72 / 207 bound (35%); 57 reachable (28%): `mqtt::client` (8 bound methods) and `mqtt::topic` (7) have no owning wrapper, since none of their constructors bind (FB-005). Reasons for the 135 unbound items:
+
+  | Reason | Items |
+  |---|---|
+  | `string_ref` = `buffer_ref<char>`, a class template not instantiated | 31 + 4 |
+  | A type from a header not in the bridge (`properties.h`, `string_collection.h`, ...) | 22 + 9 |
+  | Rvalue reference parameters | 13 |
+  | `std` types: `shared_ptr` (`const_message_ptr`, `token_ptr`), `std::variant` (`persistence_type`), `std::function`, `std::chrono` | 20 |
+  | Member function templates (`std::chrono` durations) | 10 |
+  | A place to keep a reference (parameter or `this`) | 14 |
+  | Assignment operators | 5 |
+  | `const void*` payloads | 4 |
+  | `static constexpr` members | 2 |
+  | A class taken by value (`client::connect(connect_options)`) | 1 |
+
+- **Following the tool's advice** (the 9 headers it names, `string_ref = "mqtt::buffer_ref<char>"` in `[templates]`): 80 / 207 bound (39%), 65 reachable (31%); the bridge has 13 headers, 344 skipped items and 108 annotation places. `string_ref` is taken by value everywhere, so instantiating it only uncovers the next reason (FB-017).
+- **Minimum use, raw API**: connect, subscribe, publish, receive — **none** reachable. `client` cannot be constructed; `connect(connect_options)` takes a class by value; `publish` takes `string_ref` by value, a `shared_ptr` or `const void*`; `consume_message` returns a `shared_ptr`.
+- **Annotations on the raw API: not written.** The one-line promise `[classes."mqtt::client"] keeps_references = false` would be false: `set_callback` keeps the callback's address (`src/client.cpp:72`, `userCallback_ = &cb`), so ferrobridge is right to ask. Per-parameter promises could at best make `client` constructible; receiving stays impossible (`shared_ptr`).
+- **Facade** (`measure/mqtt/mqtt_session.h/.cc`, architecture §8): `Session` (constructor, `connect`, `disconnect`, `is_connected`, `subscribe`, `unsubscribe`, `publish`, `try_receive`) and `Received` (`topic`, `payload`, `qos`, `retained`): 12 items, 94 lines of C++ (43 header, 51 source), 2 annotation lines (`keeps_references = false` for `Session`, which holds `std::unique_ptr<mqtt::client>` to a forward-declared class, and `data = { slice = "len" }`), each promise citing Paho's source (`measure/mqtt/ferrobridge.toml`). All 12 bind; `try_receive` returns `Result<Option<Received>>`.
+- **Link test** (scratch crate, crates.io `ferrobridge` 0.3.0, static `paho-mqttpp3` + `paho-mqtt3a` linked by hand after `compile()`, FB-014): against a local `mosquitto` 2.1.4 on a free port, two sessions connect, one subscribes to `commdeck/test/#`, the other publishes all 256 byte values with QoS 1; the message arrives with its topic, payload and QoS; a second `try_receive(100)` is `None`; unsubscribe and disconnect work. Connecting to a port with no broker is `Err("commdeck_mqtt::Session::connect: MQTT error [-1]: TCP/TLS connect failure")`. 15 s from `cargo new` to the first green test; it linked on the first try.
 
 ### T0.7 — Decision
 - **Action**: ADR-0002 (`docs/adr/0002-c++-bindings-or-rust-crates.md`), with the rule from the planning notes: bind a library if its minimum use (serial: open, configure, read, write, list; MQTT: connect, subscribe, publish, receive) is reachable with annotations and a small facade; otherwise use `serialport` / `rumqttc`. Fill the report sections, the summary numbers in the feedback log, and the PRD's open questions it answers.
@@ -120,7 +140,7 @@ Without configuration, 3 more are unbound (the `Serial` constructor, `setPort`, 
 export LIBCLANG_PATH="$(brew --prefix llvm)/lib"
 ferrobridge --version                     # 0.3.0
 measure/serial/measure.sh                 # TOTAL 71; raw 38 functions/methods, 28 skipped; annotated 41, 25; facade 49, 25
-measure/mqtt/measure.sh                   # T0.6
+PAHO_SRC=~/opt/src/paho.mqtt.cpp measure/mqtt/measure.sh   # TOTAL 207; raw 72, 136 skipped; advised 165, 344; facade 12, 0
 ```
 
 ## Risks
@@ -139,5 +159,5 @@ measure/mqtt/measure.sh                   # T0.6
 - [x] T0.3: "with annotations" column complete; every annotation cites `file:line`
 - [x] T0.4: a Rust test links against the vendored serial sources, or the blocker is recorded
 - [x] T0.5: raw / annotated / facade coverage and facade size compared; bytes round-trip on a pty pair
-- [ ] T0.6: Paho numbers for connect, subscribe, publish, receive
+- [x] T0.6: Paho numbers for connect, subscribe, publish, receive
 - [ ] T0.7: ADR-0002 accepted; every friction in `docs/ferrobridge-feedback.md`

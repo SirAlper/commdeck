@@ -4,7 +4,8 @@
 The definition is the one of ferrobridge's own M8 measurement (PX4).
 
 Counted once each (deduplicated by USR): free functions and function templates; public
-constructors, methods, operators and fields of classes; enums; namespace-scope constants.
+constructors, methods, operators, fields and static constants of classes; enums;
+namespace-scope constants.
 Not counted: destructors, deleted functions, private/protected members, implicit members.
 
 Usage: python3 measure/count_items.py <header> [clang arguments...]
@@ -46,13 +47,15 @@ def visit(c, cls=None):
             continue
         if cls is not None and not public(ch): continue
         if k in (K.CXX_METHOD, K.CONSTRUCTOR, K.FUNCTION_DECL, K.FUNCTION_TEMPLATE, K.FIELD_DECL, K.VAR_DECL):
-            if k == K.VAR_DECL and (cls is not None or not ch.type.is_const_qualified()): continue
+            # Constants: const/constexpr variables at namespace scope and public static const members
+            # (M8 left out only the static members of type-trait helpers).
+            if k == K.VAR_DECL and not ch.type.is_const_qualified(): continue
             if hasattr(ch, "is_deleted_method") and ch.is_deleted_method(): continue
             if ch.get_usr() in seen: continue
             seen.add(ch.get_usr())
             kind = {K.CXX_METHOD: "method", K.CONSTRUCTOR: "constructor", K.FUNCTION_DECL: "function",
                     K.FUNCTION_TEMPLATE: "function template", K.FIELD_DECL: "field", K.VAR_DECL: "constant"}[k]
-            items.append((kind, f"{cls + '::' if cls else ''}{ch.spelling}({', '.join(a.type.spelling for a in ch.get_arguments())})" if k != K.FIELD_DECL else f"{cls}::{ch.spelling}"))
+            items.append((kind, f"{cls + '::' if cls else ''}{ch.spelling}({', '.join(a.type.spelling for a in ch.get_arguments())})" if k not in (K.FIELD_DECL, K.VAR_DECL) else f"{cls}::{ch.spelling}"))
 visit(tu.cursor)
 from collections import Counter
 for i in items: print(*i, sep="\t")
