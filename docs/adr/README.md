@@ -8,3 +8,4 @@ The record of architecture decisions. For a new ADR, copy `template.md` and incr
 | [0002](0002-c++-bindings-or-rust-crates.md) | Bind the C++ libraries with ferrobridge through small facades | accepted | 2026-12-08 |
 | [0003](0003-committed-bindings-and-regeneration-check.md) | Commit the generated bindings and check them in CI | accepted | 2026-12-09 |
 | [0005](0005-licenses-and-vendoring.md) | Licenses and vendored C++ sources | accepted | 2026-12-08 |
+| [0006](0006-socket-snapshot-without-new-dependencies.md) | Read the socket table from /proc and lsof, without a new crate | proposed | 2026-12-09 |

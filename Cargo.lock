@@ -679,7 +679,9 @@ version = "0.0.0"
 dependencies = [
  "bytes",
  "commdeck-core",
+ "commdeck-netinfo",
  "commdeck-serial",
+ "crossbeam-channel",
  "eframe",
  "egui",
  "egui_kittest",
@@ -698,6 +700,13 @@ dependencies = [
  "jiff",
  "thiserror 2.0.21",
  "tracing",
+]
+
+[[package]]
+name = "commdeck-netinfo"
+version = "0.0.0"
+dependencies = [
+ "thiserror 2.0.21",
 ]
 
 [[package]]

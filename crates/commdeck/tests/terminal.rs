@@ -141,9 +141,19 @@ fn frame_time_with_a_full_log() {
 
     let mut app = CommDeckApp::default();
     for i in 0..TerminalLog::DEFAULT_CAPACITY {
-        let direction = if i % 2 == 0 { Direction::Rx } else { Direction::Tx };
-        let data = bytes::Bytes::from(format!("line {i}: the quick brown fox jumps over the lazy dog\r\n"));
-        app.serial.log.push(Entry { wall: jiff::Timestamp::now(), direction, data });
+        let direction = if i % 2 == 0 {
+            Direction::Rx
+        } else {
+            Direction::Tx
+        };
+        let data = bytes::Bytes::from(format!(
+            "line {i}: the quick brown fox jumps over the lazy dog\r\n"
+        ));
+        app.serial.log.push(Entry {
+            wall: jiff::Timestamp::now(),
+            direction,
+            data,
+        });
     }
     let mut harness = Harness::new_ui_state(|ui, app: &mut CommDeckApp| app.ui(ui), app);
     for rendering in [Rendering::Text, Rendering::Hex] {
@@ -153,6 +163,9 @@ fn frame_time_with_a_full_log() {
         for _ in 0..20 {
             harness.step();
         }
-        println!("{rendering:?}: {:.2} ms per frame", start.elapsed().as_secs_f64() * 1000.0 / 20.0);
+        println!(
+            "{rendering:?}: {:.2} ms per frame",
+            start.elapsed().as_secs_f64() * 1000.0 / 20.0
+        );
     }
 }

@@ -6,7 +6,7 @@ Its main purpose is to try **ferrobridge 0.3 from crates.io** the way an outside
 
 Open source: `MIT OR Apache-2.0`.
 
-Status: **Milestone 4 (connections panel) is next** (`docs/plans/`). M0–M3 are complete: ADR-0002 binds both C++ libraries with ferrobridge through small facades; the serial terminal works over both serial backends.
+Status: **Milestone 5 (TCP/UDP tool) is next** (`docs/plans/`). M0–M4 are complete: ADR-0002 binds both C++ libraries with ferrobridge through small facades; the serial terminal works over both serial backends; the connections panel lists sockets and serial ports.
 
 ## Documents
 - Requirements (PRD): `docs/prd/commdeck.prd.md`. The planning command `/ecc:plan docs/prd/commdeck.prd.md` reads this file. The owner keeps a Turkish copy in personal notes; when one changes, both are updated together.
@@ -26,9 +26,10 @@ Status: **Milestone 4 (connections panel) is next** (`docs/plans/`). M0–M3 are
 
 ## Layout
 - `crates/commdeck-core`: the UI-free core (no egui, no C++, no async runtime): frames, events, the `Driver` trait and the endpoint runtime (one thread per endpoint, ADR-0001); `testkit` feature: `MockDriver`.
-- `crates/commdeck`: the eframe application, a library plus a thin `main.rs`: `app.rs` (module side panel), `serial_form.rs`, `terminal.rs`, `hex.rs`, `log.rs`; `tests/terminal.rs` drives the view end to end over a pty pair. Features `fb` (default) and `serialport` pass through to `commdeck-serial`.
+- `crates/commdeck`: the eframe application, a library plus a thin `main.rs`: `app.rs` (module side panel), `connections.rs`, `serial_form.rs`, `terminal.rs`, `hex.rs`, `log.rs`; `tests/terminal.rs` drives the view end to end over a pty pair. Features `fb` (default) and `serialport` pass through to `commdeck-serial`.
 - `crates/commdeck-serial`: serial ports behind one safe API, two backends: `fb` (default; wjwwood/serial bound with ferrobridge) and `serialport` (pure Rust). `vendor/serial/` is the submodule (never edited, ADR-0005), `cpp/` the facade, `ferrobridge.toml` the annotations (each cites `file:line`), `src/generated/` the committed bridge (ADR-0003; never edited, regenerate with `scripts/regen-serial.sh`), `tests/conformance.rs` the tests both backends must pass over a `socat` pty pair.
-- Later: `commdeck-netinfo` (M4), `commdeck-mqtt` (M6). Generated ferrobridge code lives only inside binding crates, in a private `mod generated` (ADR-0002).
+- `crates/commdeck-netinfo`: the socket snapshot (Linux `/proc`, macOS `lsof`; ADR-0006), pure Rust, no `unsafe`.
+- Later: `commdeck-mqtt` (M6). Generated ferrobridge code lives only inside binding crates, in a private `mod generated` (ADR-0002).
 - `measure/`: the M0 measurement scripts and facades (outside the workspace).
 - Lints: workspace-wide (`Cargo.toml`), `unsafe_code = "forbid"` except in binding crates; no `unwrap`/`expect` outside tests. Dependency licenses: `deny.toml`, one exception per crate with a reason (ADR-0005).
 
