@@ -68,7 +68,7 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
 | M0 | Measurement | The ferrobridge coverage of the serial and MQTT libraries is known in numbers; a bind-or-fall-back decision is made for each | complete | [`docs/plans/m0-measurement.md`](../plans/m0-measurement.md) |
-| M1 | Repository skeleton | An empty application builds on macOS and Linux; CI is green | pending | — |
+| M1 | Repository skeleton | An empty application builds on macOS and Linux; CI is green | in-progress | [`docs/plans/m1-skeleton.md`](../plans/m1-skeleton.md) |
 | M2 | Serial binding | A safe Rust serial API round-trips bytes on a virtual port pair | pending | — |
 | M3 | Serial terminal | The user can talk to a serial device from a window | pending | — |
 | M4 | Connections panel | The user sees local connections, ports and serial ports in one list | pending | — |
