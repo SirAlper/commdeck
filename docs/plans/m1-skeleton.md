@@ -62,8 +62,8 @@ M1 has no ferrobridge work. Still recorded for ferrobridge: nothing, unless a fe
 - **Result**: six crates needed a license outside the allow-list, each now allowed for that crate only: `epaint_default_fonts` (OFL-1.1, Ubuntu-font-1.0), `tiny-skia` and `tiny-skia-path` (BSD-3-Clause; Wayland window decorations), `arrayref` (BSD-2-Clause), `clipboard-win` and `error-code` (BSL-1.0; Windows only). 22 duplicate-version warnings from the winit/objc2/windows-sys tree are left as warnings. No advisories.
 - **Validate**: `cargo deny check` passes locally (`cargo-deny` 0.22.2 is installed). ✓
 
-### T1.3 — ADR-0001 and ADR-0005 · written 2026-12-08, waiting for acceptance
-- **Action**: write both in the ADR format, status `proposed`, and ask the owner to accept them with the plan's completion. ADR-0001 records: egui/eframe (immediate mode, one crate for macOS and Linux, `egui_kittest` for tests) against iced, Slint and Tauri; plain OS threads + `crossbeam-channel` against tokio (`!Send` wrappers, FB-011); the `Driver` trait shape and bounded UI channels from architecture §2. ADR-0005 records the license of each vendored library, how it is taken (submodule, never edited), the `THIRD_PARTY_NOTICES` duty and the `deny.toml` exceptions from T1.2.
+### T1.3 — ADR-0001 and ADR-0005 · done 2026-12-08 (accepted by the owner)
+- **Action**: write both in the ADR format, status `proposed`, and ask the owner to accept them with the plan's completion. Both accepted on 2026-12-08. ADR-0001 records: egui/eframe (immediate mode, one crate for macOS and Linux, `egui_kittest` for tests) against iced, Slint and Tauri; plain OS threads + `crossbeam-channel` against tokio (`!Send` wrappers, FB-011); the `Driver` trait shape and bounded UI channels from architecture §2. ADR-0005 records the license of each vendored library, how it is taken (submodule, never edited), the `THIRD_PARTY_NOTICES` duty and the `deny.toml` exceptions from T1.2.
 - **Validate**: both linked from `docs/adr/README.md`; owner accepts.
 
 ### T1.4 — README, issue template, AGENTS.md · done 2026-12-08
@@ -103,6 +103,6 @@ gh run list --limit 1                     # CI green (after the owner's push)
 ## Acceptance
 - [x] T1.1: workspace builds; the window opens; the `egui_kittest` test passes; clippy and docs are clean
 - [x] T1.2: `cargo deny check` passes, every exception has a reason
-- [ ] T1.3: ADR-0001 and ADR-0005 written and accepted by the owner
+- [x] T1.3: ADR-0001 and ADR-0005 written and accepted by the owner
 - [x] T1.4: README, issue template, AGENTS.md updated; no assistant name in tracked files
 - [ ] T1.5: CI green on `ubuntu-24.04` and `macos-15`

@@ -4,6 +4,6 @@ The record of architecture decisions. For a new ADR, copy `template.md` and incr
 
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
-| [0001](0001-egui-and-thread-confined-drivers.md) | egui/eframe for the UI; drivers confined to their own OS threads, no async runtime | proposed | 2026-12-08 |
+| [0001](0001-egui-and-thread-confined-drivers.md) | egui/eframe for the UI; drivers confined to their own OS threads, no async runtime | accepted | 2026-12-08 |
 | [0002](0002-c++-bindings-or-rust-crates.md) | Bind the C++ libraries with ferrobridge through small facades | accepted | 2026-12-08 |
-| [0005](0005-licenses-and-vendoring.md) | Licenses and vendored C++ sources | proposed | 2026-12-08 |
+| [0005](0005-licenses-and-vendoring.md) | Licenses and vendored C++ sources | accepted | 2026-12-08 |

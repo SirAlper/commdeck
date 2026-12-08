@@ -1,7 +1,7 @@
 # ADR-0005: Licenses and vendored C++ sources
 
 **Date**: 2026-12-08
-**Status**: proposed
+**Status**: accepted (2026-12-08)
 **Deciders**: Alper (project owner)
 
 ## Context

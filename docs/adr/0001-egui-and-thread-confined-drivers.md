@@ -1,7 +1,7 @@
 # ADR-0001: egui/eframe for the UI; drivers confined to their own OS threads, no async runtime
 
 **Date**: 2026-12-08
-**Status**: proposed
+**Status**: accepted (2026-12-08)
 **Deciders**: Alper (project owner)
 
 ## Context
