@@ -1,6 +1,20 @@
 //! The UI-free core of CommDeck.
 //!
-//! This crate will hold the endpoint specs, the `Driver` trait and its runtime, the bridge
-//! engine, framers, profiles and the TCP/UDP drivers. It depends on neither egui nor C++ nor
-//! an async runtime: drivers live on their own OS threads (ADR-0001), and the C++ bindings
-//! live in their own crates (ADR-0002). It is empty until Milestone 2.
+//! Endpoints (serial ports, sockets, later MQTT) are driven by a [`Driver`] that lives on its own
+//! OS thread for its whole life ([`spawn`], ADR-0001): drivers may hold `!Send` C++ objects, and
+//! only their plain-data `Spec` crosses threads. The UI talks to an endpoint through an
+//! [`EndpointHandle`]: commands in, events out over a bounded channel. This crate depends on
+//! neither egui nor C++ nor an async runtime.
+
+mod driver;
+mod frame;
+mod runtime;
+#[cfg(any(test, feature = "testkit"))]
+pub mod testkit;
+
+pub use driver::{Command, Control, Driver, EndpointError, EndpointErrorKind, Event, Status};
+pub use frame::{Frame, Stamped};
+pub use runtime::{
+    EVENT_CAPACITY, EndpointHandle, POLL_BUDGET, Waker, live_endpoint_threads, spawn,
+    spawn_with_capacity,
+};

@@ -3,7 +3,7 @@
 **Source PRD**: `docs/prd/commdeck.prd.md`
 **Selected Milestone**: M3 — Serial terminal: the user can talk to a serial device from a window.
 **Complexity**: Large
-**Status**: in progress. Approved by the owner on 2026-12-09 (all remaining milestone plans approved together).
+**Status**: complete (2026-12-09). Approved by the owner on 2026-12-09 (all remaining milestone plans approved together).
 
 ## Summary
 Build the first real feature on the skeleton: the endpoint runtime of `commdeck-core` (ADR-0001: a `Driver` trait that is not `Send`, one OS thread per endpoint, bounded channels to the UI), a `SerialDriver` over M2's `SerialPort`, and a serial terminal in the window. The user picks or types a port, sets baud rate and framing, opens it, sends text or hex with a chosen line ending, sees what arrives as text or hex with timestamps, and saves the log. Port I/O never runs on the UI thread, and closing the window leaves no thread behind.
@@ -91,10 +91,30 @@ cargo run -p commdeck                            # manual: socat pty pair, type 
 | ferrobridge wrappers misbehave on a worker thread or at shutdown | Low | That is a finding; the runtime test with the `fb` driver covers open/close cycles |
 
 ## Acceptance
-- [ ] T3.1: runtime tests pass with `MockDriver` (order, commands, close, drop, panic, dropped events, waker)
-- [ ] T3.2: `SerialDriver` passes the pty tests with both backends
-- [ ] T3.3: form validation tests and the inline-error UI test pass
-- [ ] T3.4: hex parser/formatter tests pass
-- [ ] T3.5: ring buffer and log export tests pass
-- [ ] T3.6: end-to-end pty test passes; no endpoint thread is left after the app closes
-- [ ] T3.7: CI green; docs and logs updated
+- [x] T3.1: runtime tests pass with `MockDriver` (order, commands, close, drop, panic, dropped events, waker)
+- [x] T3.2: `SerialDriver` passes the pty tests with both backends
+- [x] T3.3: form validation tests and the inline-error UI test pass
+- [x] T3.4: hex parser/formatter tests pass
+- [x] T3.5: ring buffer and log export tests pass
+- [x] T3.6: end-to-end pty test passes; no endpoint thread is left after the app closes
+- [x] T3.7: CI green; docs and logs updated
+
+## Results (2026-12-09)
+
+**What was built**
+- `commdeck-core`: `Frame`, `Stamped`, `Command`, `Event`, `Status`, `EndpointError`, the `Driver` trait and `spawn`/`EndpointHandle` (ADR-0001). Every driver call runs under `catch_unwind`; a panic becomes `Error(Crashed)` then `Closed`. When the bounded event channel (4 096) is full the oldest events are dropped and counted; `Status::Dropped(n)` is only queued when there is room, so a report never evicts data. `live_endpoint_threads()` counts running endpoint threads. 9 tests with `MockDriver` (feature `testkit`).
+- `commdeck-serial`: `SerialDriver` / `SerialSpec`; the `SerialPort` (and with it the C++ `serial::Serial` object for the `fb` backend) is created, used and dropped on the endpoint thread. Pty tests for every enabled backend.
+- `commdeck` is now a library plus a thin binary, so the end-to-end test drives the real view: `app` (module side panel; Connections, TCP/UDP and Bridges disabled with their milestone), `serial_form` (validation, port picker, backend picker when both backends are built), `terminal` (open/close, send box with text/hex, line ending and a 50-line history, receive view with text or hex dump, timestamps, Tx in another colour, stick-to-bottom scrolling, "Save log…" via `rfd`), `hex`, `log`. Features `fb` (default) and `serialport` pass through to `commdeck-serial`.
+- `main.rs`: `tracing_subscriber` with `RUST_LOG` (default `info`) to stderr; endpoint open/close/errors are logged.
+
+**Tests**: 26 unit and `egui_kittest` tests in `commdeck`, 2 end-to-end tests over a `socat` pty pair (`crates/commdeck/tests/terminal.rs`: Open is clicked in the UI, a line is sent with the Send button, it arrives at the other end, the reply shows in the log, the saved log has one line per entry, and dropping the app leaves `live_endpoint_threads() == 0`; a missing port shows the backend's text). All green with `--all-features` and with `serialport` alone.
+
+**Measurements**: with a full log (100 000 entries) one frame of the view costs 0.10 ms as text and 0.19 ms as a hex dump (release build, layout only, `egui_kittest`; `cargo test --release -p commdeck --test terminal -- --ignored --nocapture`). The hex view rebuilds its row index every frame; that is cheap enough not to cache.
+
+**Deviations from the plan**
+- Control characters are shown as ASCII escapes (`\r`, `\n`, `\t`, `\0`, `\xNN`, `\\`), not as U+2400 symbols: egui's default fonts (Hack, Ubuntu) have no glyphs for that block, and `egui_kittest`'s missing-glyph check caught it. Invalid UTF-8 bytes are escaped the same way instead of becoming U+FFFD, so nothing is lost in the view or the saved log.
+- `"0x"` with no digits is reported as an invalid digit at the `x` (a prefix needs digits after it).
+- No real USB-serial device was at hand for the manual check; everything ran over `socat` ptys.
+- The `rfd` fallback (a path text field when no XDG portal exists) is not built: a missing portal makes the dialog return nothing, which the view treats as "cancelled". Recorded for M8 packaging.
+
+**ferrobridge**: nothing new. The bound `serial::Serial` lives on a worker thread for a whole session, opened, used and dropped there, with no issue; errors keep the FB-022 limitation (the exception class is lost, `NotFound` is recognised by the message prefix).

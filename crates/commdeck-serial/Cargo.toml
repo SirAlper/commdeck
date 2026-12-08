@@ -15,6 +15,7 @@ fb = ["dep:cxx", "dep:ferrobridge", "dep:ferrobridge-build"]
 serialport = ["dep:serialport"]
 
 [dependencies]
+commdeck-core.workspace = true
 cxx = { workspace = true, optional = true }
 ferrobridge = { workspace = true, optional = true }
 serialport = { workspace = true, optional = true }
