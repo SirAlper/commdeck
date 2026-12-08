@@ -1,0 +1,32 @@
+[package]
+name = "commdeck-mqtt"
+description = "MQTT for CommDeck: Eclipse Paho MQTT C++ bound with ferrobridge behind a safe API and an endpoint driver."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+bytes.workspace = true
+commdeck-core.workspace = true
+cxx.workspace = true
+ferrobridge.workspace = true
+thiserror.workspace = true
+
+[build-dependencies]
+cc.workspace = true
+ferrobridge-build.workspace = true
+
+# As in commdeck-serial: `unsafe_code` is `deny`, not `forbid`, so that the committed ferrobridge
+# bridge (cxx's `unsafe extern "C++"`) can carry `#[allow(unsafe_code)]` on its private module.
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+undocumented_unsafe_blocks = "deny"

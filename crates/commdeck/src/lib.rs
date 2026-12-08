@@ -6,6 +6,7 @@ pub mod bridges;
 pub mod connections;
 pub mod hex;
 pub mod log;
+pub mod mqtt;
 pub mod net_tool;
 pub mod serial_form;
 pub mod terminal;

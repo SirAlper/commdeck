@@ -2,6 +2,7 @@
 
 use crate::bridges::BridgesView;
 use crate::connections::ConnectionsView;
+use crate::mqtt::MqttClient;
 use crate::net_tool::NetTool;
 use crate::terminal::{ConnectionState, SerialTerminal};
 
@@ -14,16 +15,19 @@ pub enum Module {
     Connections,
     /// The TCP/UDP tool (M5).
     TcpUdp,
-    /// Serial ↔ TCP bridges (M7).
+    /// The MQTT client (M6).
+    Mqtt,
+    /// Serial ↔ TCP and serial ↔ MQTT bridges (M7, M6).
     Bridges,
 }
 
 impl Module {
     /// Every module, in the order the side panel lists them.
-    pub const ALL: [Module; 4] = [
+    pub const ALL: [Module; 5] = [
         Module::SerialTerminal,
         Module::Connections,
         Module::TcpUdp,
+        Module::Mqtt,
         Module::Bridges,
     ];
 
@@ -33,6 +37,7 @@ impl Module {
             Module::SerialTerminal => "Serial terminal",
             Module::Connections => "Connections",
             Module::TcpUdp => "TCP/UDP",
+            Module::Mqtt => "MQTT",
             Module::Bridges => "Bridges",
         }
     }
@@ -43,6 +48,7 @@ impl Module {
             Module::SerialTerminal => None,
             Module::Connections => None,
             Module::TcpUdp => None,
+            Module::Mqtt => None,
             Module::Bridges => None,
         }
     }
@@ -59,6 +65,8 @@ pub struct CommDeckApp {
     pub connections: ConnectionsView,
     /// The TCP/UDP tool.
     pub net: NetTool,
+    /// The MQTT client.
+    pub mqtt: MqttClient,
     /// The bridges.
     pub bridges: BridgesView,
 }
@@ -70,6 +78,7 @@ impl Default for CommDeckApp {
             serial: SerialTerminal::default(),
             connections: ConnectionsView::default(),
             net: NetTool::default(),
+            mqtt: MqttClient::default(),
             bridges: BridgesView::default(),
         }
     }
@@ -122,6 +131,7 @@ impl CommDeckApp {
                 }
             }
             Module::TcpUdp => self.net.ui(ui),
+            Module::Mqtt => self.mqtt.ui(ui),
             Module::Bridges => self.bridges.ui(ui),
         });
     }

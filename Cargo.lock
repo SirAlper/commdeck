@@ -679,6 +679,7 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "commdeck-core",
+ "commdeck-mqtt",
  "commdeck-netinfo",
  "commdeck-serial",
  "crossbeam-channel",
@@ -702,6 +703,19 @@ dependencies = [
  "thiserror 2.0.21",
  "toml",
  "tracing",
+]
+
+[[package]]
+name = "commdeck-mqtt"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "cc",
+ "commdeck-core",
+ "cxx",
+ "ferrobridge",
+ "ferrobridge-build",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

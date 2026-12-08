@@ -279,6 +279,15 @@ On Paho MQTT C++ (4 headers, 207 items), the reasons that block most items are n
 
 **Expected**: exit 0, or the usual SIGPIPE exit, without a panic.
 
+## 20. `ferrobridge-build` has no place for C sources (FB-023)
+**Severity in CommDeck**: 🟡 friction. Found in M6 (v0.2), after the rest of this list.
+
+**Setup**: Paho MQTT C++ is built on Paho C. `Build::file` is documented as "a user C++ source", and every file goes through `cxx_build` with the C++ standard.
+
+**Expected**: a way to add C sources (`Build::c_file`, compiled as C with the same include paths and defines), or a README example with a second `cc::Build` for a C dependency.
+
+**Workaround**: a `cc::Build` for Paho C's 26 files next to `ferrobridge_build::Build` (`crates/commdeck-mqtt/build.rs`).
+
 ---
 
 ## Not filed

@@ -75,7 +75,7 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 | M5 | TCP/UDP tool | The user can start a listener or client with one click and send messages | complete | [`docs/plans/m5-tcp-udp-tool.md`](../plans/m5-tcp-udp-tool.md) |
 | M7 | Serial ↔ TCP bridge and profiles | The user can save a bridge that exposes a device on the network and set it up again with one click (without the MQTT ↔ serial bridge) | complete | [`docs/plans/m7-bridges-profiles.md`](../plans/m7-bridges-profiles.md) |
 | M8 | v0.1 release | A downloadable release for macOS and Linux; the ferrobridge findings are filed as issues | in-progress | `docs/plans/m8-packaging.md` |
-| M6 | MQTT (v0.2) | The user can connect to a broker, subscribe and publish; the MQTT ↔ serial bridge | pending | — |
+| M6 | MQTT (v0.2) | The user can connect to a broker, subscribe and publish; the MQTT ↔ serial bridge | complete | [`docs/plans/m6-mqtt.md`](../plans/m6-mqtt.md) |
 
 ## Open Questions
 - [x] M0 result: is the serial library bound with ferrobridge or through the pure-Rust fallback? (This decides the ferrobridge value of the MVP.) **Answered (ADR-0002, 2026-12-08):** bound with ferrobridge through an 8-item facade; `serialport` stays as an alternative backend.
@@ -96,4 +96,4 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 | No interest from other users | Medium | Low | The primary value is the owner's own use and the ferrobridge findings |
 
 ---
-*Status: M0–M5 and M7 complete (2026-12-09); M8 done on the repository side (archives, release workflow, notices, ferrobridge issue drafts) and waits for the owner to tag, publish and file the issues. Implementation planning continues via `/ecc:plan docs/prd/commdeck.prd.md`, which picks the next `pending` milestone (M6).*
+*Status: M0–M7 complete (2026-12-09; M6 is v0.2, ADR-0007 proposed); M8 done on the repository side (archives, release workflow, notices, ferrobridge issue drafts) and waits for the owner to tag, publish and file the issues. Every milestone in the table is planned; new work starts with a PRD change and `/ecc:plan docs/prd/commdeck.prd.md`.*

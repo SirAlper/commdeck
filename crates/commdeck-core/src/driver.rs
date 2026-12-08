@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use crate::{Frame, Stamped};
+use crate::{Frame, Qos, Stamped};
 
 /// Something an endpoint user asks of the endpoint.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,12 +17,21 @@ pub enum Command {
 
 /// Endpoint-specific controls. A driver that does not support one answers
 /// [`EndpointErrorKind::Unsupported`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Control {
     /// Set the serial DTR line.
     Dtr(bool),
     /// Set the serial RTS line.
     Rts(bool),
+    /// Subscribe an MQTT endpoint to a topic filter.
+    Subscribe {
+        /// The topic filter (wildcards `+` and `#` allowed).
+        filter: String,
+        /// The highest QoS to receive with.
+        qos: Qos,
+    },
+    /// Unsubscribe an MQTT endpoint from a topic filter.
+    Unsubscribe(String),
 }
 
 /// Something that happened at an endpoint.

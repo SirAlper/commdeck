@@ -1,0 +1,20 @@
+# ferrobridge annotations for the CommDeck MQTT facade (cpp/mqtt_session.h) over Eclipse Paho MQTT
+# C++ v1.6.0. Paths below `vendor/paho.mqtt.cpp/` are in that submodule (Paho C v1.3.16 in its
+# `externals/paho.mqtt.c`). Measured in M0 as measure/mqtt/ferrobridge.toml.
+
+# `Session` holds only `std::unique_ptr<mqtt::client>`, a class ferrobridge cannot see into from this
+# header. No reference a call is given is kept after it returns:
+#   - constructor: Paho copies `server_uri` and `client_id` into `create_options`, held by value in the
+#     client (include/mqtt/create_options.h:82,85,134; include/mqtt/async_client.h:164);
+#   - `connect`: `user` and `password` are copied into a local `mqtt::connect_options`
+#     (cpp/mqtt_session.cc, Session::connect), which Paho takes by value (src/client.cpp:85);
+#   - `subscribe`/`unsubscribe`: the C library copies topic filters
+#     (externals/paho.mqtt.c/src/MQTTAsync.c:1122, :1256);
+#   - `publish`: `mqtt::message` copies the topic and the payload before the call returns
+#     (cpp/mqtt_session.cc, Session::publish).
+[classes."commdeck_mqtt::Session"]
+keeps_references = false
+
+# `data` is an array of `len` bytes, copied into the message during the call.
+[functions."commdeck_mqtt::Session::publish".params]
+data = { slice = "len" }
