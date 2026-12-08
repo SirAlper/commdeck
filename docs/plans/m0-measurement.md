@@ -3,7 +3,7 @@
 **Source PRD**: `docs/prd/commdeck.prd.md`
 **Selected Milestone**: M0 — Measurement: the ferrobridge coverage of the serial and MQTT libraries is known in numbers; a bind-or-fall-back decision is made for each.
 **Complexity**: Medium
-**Status**: in progress (draft plan, waiting for approval). T0.1 and T0.2 are done, T0.3 is started (2026-12-08). This file becomes the M0 report: when M0 ends, the sections Summary, Method, Numbers and Decision are filled in, as in ferrobridge's own M8 report.
+**Status**: in progress. Plan approved by the owner on 2026-12-08. T0.1–T0.5 are done (serial); T0.6 (Paho) and T0.7 (ADR-0002) are left. This file becomes the M0 report: when M0 ends, the sections Summary, Method, Numbers and Decision are filled in, as in ferrobridge's own M8 report.
 
 ## Summary
 Bind two C++ communication libraries with ferrobridge 0.3 from crates.io, the way an outside user would, and measure how much of each is reachable from safe Rust: without configuration, with annotations, and with a small C++ facade. Every point of friction goes to `docs/ferrobridge-feedback.md`. M0 ends with ADR-0002: for each library, bind it with ferrobridge or fall back to a pure Rust crate (`serialport`, `rumqttc`). The priority rule of the PRD applies: annotations and a facade are tried, and counted, before any fallback.
@@ -25,7 +25,7 @@ No application or UI code is written in M0. The only code is measurement scripts
 |---|---|---|
 | `docs/plans/m0-measurement.md` | CREATE → UPDATE | This plan, then the M0 report |
 | `measure/count_items.py`, `measure/serial/measure.sh`, `measure/serial/ferrobridge.toml` | CREATE (done) → UPDATE | Serial measurement (T0.1–T0.3); `list_ports` annotations if any (T0.3) |
-| `measure/serial/serial_ext.h`, `serial_ext.cc` | CREATE (only if T0.5 runs) | The facade; it moves to `crates/commdeck-serial/cpp/` in M2 if serial is bound |
+| `measure/serial/serial_ext.h`, `serial_ext.cc` | CREATE (done) | The facade; it moves to `crates/commdeck-serial/cpp/` in M2 if serial is bound |
 | `measure/mqtt/measure.sh`, `measure/mqtt/ferrobridge.toml` | CREATE | Paho measurement (T0.6) |
 | `docs/ferrobridge-feedback.md` | UPDATE | Every friction, immediately |
 | `docs/adr/0002-c++-bindings-or-rust-crates.md`, `docs/adr/README.md`, `docs/adr/template.md` | CREATE | The decision (T0.7) |
@@ -45,26 +45,45 @@ The throwaway build crate of T0.4 lives outside the repo (session scratchpad); o
 - **Result**: 71 items (4 enums, 49 methods, 9 constructors, 8 fields, 1 function). The hand count agrees.
 - **Validate**: `measure/serial/measure.sh` → `TOTAL 71`.
 
-### T0.3 — Annotations from the source · started 2026-12-08
-- **Done**: `[classes."serial::Serial"] keeps_references = false`, based on `serial.cc` and `impl/unix.cc` (citations in `measure/serial/ferrobridge.toml`). It makes `Serial` constructible: 49/71 bound, 45/71 reachable.
+### T0.3 — Annotations from the source · done 2026-12-08
+- **Result**: one annotation, `[classes."serial::Serial"] keeps_references = false`, based on `serial.cc` and `impl/unix.cc` (citations in `measure/serial/ferrobridge.toml`). It makes `Serial` constructible: 49/71 bound, 45/71 reachable.
 - **Found**: the `slice` annotations for `read`/`write` cannot be written (FB-008); both would stay unbound anyway (`size_t` return, FB-001).
-- **Left**: read `list_ports_osx.cc` and `list_ports_linux.cc` (what `list_ports` returns, whether anything is kept or global); decide whether `PortInfo` needs anything beyond the facade. Fill the "with annotations" column for every item.
-- **Validate**: every active annotation line has a `file:line`; `generate --config` has no warning about the annotation file.
+- **`list_ports`** needs no annotation: it takes nothing and returns `PortInfo` objects built and copied by value (`list_ports_osx.cc:210-284`, `list_ports_linux.cc:297-334`). Its fields are the problem (FB-006). On macOS only IOKit callout paths (`/dev/cu.*`) are listed (`list_ports_osx.cc:241`), so `socat` ptys never appear in it (matters for M4 T4.3).
+- **Validate**: every active annotation line has a `file:line`; `generate --config` has no warning about the annotation file. ✓
 
-### T0.4 — Build and link test
-- **Action**: a scratch crate with `ferrobridge = "0.3"`, `cxx`, `ferrobridge-build = "0.3"` from crates.io; the annotated bridge committed into it (`Build::committed`); `build.rs` compiles `src/serial.cc`, `src/impl/unix.cc` and `list_ports_osx.cc` (Linux: `list_ports_linux.cc`) with C++17. On macOS link `IOKit` and `CoreFoundation` (`list_ports_osx.cc:6-9`; upstream CMake links `Foundation` and `IOKit`, `CMakeLists.txt:8-9,52`). Test: open one end of a `socat` pty pair with `Serial::new`, configure it, check `Err` for a missing port. Bytes cannot round-trip yet without T0.5.
+### T0.4 — Build and link test · done 2026-12-08
+- **Result**: a scratch crate (`cxx` 1.0.205, `ferrobridge` 0.3.0, `ferrobridge-build` 0.3.0 from crates.io) links against the vendored sources and passes its tests: a `socat` pty opens and is configured (baud rate, timeout, port name), a missing port is `Err("serial::Serial::Serial: IO Exception (2): No such file or directory, file …/unix.cc, line 151.")`, a read on a closed port is `Err` with `PortNotOpenedException`. 47 s from `cargo new` to the first green test (tool time), with one link error on the way.
+- **Compiler warnings** from the vendored code under C++17 and Apple clang 21: one, `IOMasterPort` deprecated since macOS 12 (`list_ports_osx.cc:220`). The shim compiles without warnings.
+- **Linking**: the first test binary failed with 15 undefined `IO*`/`CF*` symbols; `ferrobridge-build` has no way to link a framework (FB-014, prediction 9). The `build.rs` that works:
+  ```rust
+  let mut build = ferrobridge_build::Build::new();
+  build.committed("src/ffi")
+      .include_dir(format!("{serial}/include")).include_dir("src/ffi").include_dir(facade_dir)
+      .file(format!("{serial}/src/serial.cc")).file(format!("{serial}/src/impl/unix.cc"))
+      .file(format!("{facade_dir}/serial_ext.cc"));
+  if cfg!(target_os = "macos") {
+      build.file(format!("{serial}/src/impl/list_ports/list_ports_osx.cc"));
+      println!("cargo:rustc-link-lib=framework=IOKit");          // FB-014
+      println!("cargo:rustc-link-lib=framework=CoreFoundation");
+  } else {
+      build.file(format!("{serial}/src/impl/list_ports/list_ports_linux.cc"));
+  }
+  build.compile("serial")?;
+  ```
+- **Original plan**: a scratch crate with `ferrobridge = "0.3"`, `cxx`, `ferrobridge-build = "0.3"` from crates.io; the annotated bridge committed into it (`Build::committed`); `build.rs` compiles `src/serial.cc`, `src/impl/unix.cc` and `list_ports_osx.cc` (Linux: `list_ports_linux.cc`) with C++17. On macOS link `IOKit` and `CoreFoundation` (`list_ports_osx.cc:6-9`; upstream CMake links `Foundation` and `IOKit`, `CMakeLists.txt:8-9,52`). Test: open one end of a `socat` pty pair with `Serial::new`, configure it, check `Err` for a missing port. Bytes cannot round-trip yet without T0.5.
 - **Record**: compiler warnings from the vendored code, whether `ferrobridge-build` has a way to link a framework (prediction 9), time to the first linking test, every README gap.
 - **Validate**: `cargo test` in the scratch crate: a test opens the pty and a test gets `Err` containing "IO Exception" for `/dev/does-not-exist` — or the blocker is in the log.
 
-### T0.5 — Facade (needed: read, write and port listing are unbound)
-- **Action**: `serial_ext.h/.cc`, namespace `commdeck_serial`, free functions taking `serial::Serial&`, fixed-width types, **no overloaded names** (FB-008):
+### T0.5 — Facade · done 2026-12-08
+- **Facade** (`measure/serial/serial_ext.h/.cc`, namespace `commdeck_serial`): fixed-width types, **no overloaded names** (FB-008), a second header of the same bridge:
   - `uint32_t read_into(serial::Serial&, uint8_t* buf, uint32_t len)` + `buf = { slice = "len" }`;
-  - `uint32_t write_bytes(serial::Serial&, const uint8_t* data, uint32_t len)` + `data = { slice = "len" }`; an empty slice returns 0 without calling C++ (`serial.cc:266` takes `&data[0]` of the vector, so the vector overload must not be reached with an empty vector);
+  - `uint32_t write_bytes(serial::Serial&, const uint8_t* data, uint32_t len)` + `data = { slice = "len" }`; an empty slice returns 0 without calling C++ (`serial.cc:266` takes `&data[0]` of a vector, undefined for an empty one);
   - `uint32_t bytes_available(serial::Serial&)`;
-  - `std::vector<std::string> list_port_names()`, `list_port_descriptions()`, `list_port_hardware_ids()`;
+  - `class PortList` (a snapshot of `list_ports()`): `size()`, `port(i)`, `description(i)`, `hardware_id(i)`; an index out of range throws `std::out_of_range` with a readable message (libc++'s own `at()` says only "vector"). One snapshot instead of three `list_port_*()` vectors keeps the three columns consistent. ferrobridge does not count its private `std::vector<serial::PortInfo>` as a place to keep a reference, so it binds without annotations;
   - no `readline` wrapper: `readline`/`readlines` put `size` bytes on the stack with `alloca` (`serial.cc:181`, `:218`), so CommDeck frames lines in Rust (architecture §2, framers).
-- **Measure**: raw / annotated / facade coverage; facade function count and C++ line count; whether the free functions take `Pin<&mut ffi::Serial>` instead of the wrapper (prediction 8).
-- **Validate**: in the T0.4 crate, text and binary data written to pty A are read from pty B.
+- **Size**: 8 items (3 functions, 5 members of `PortList`), 51 lines of C++ without blank and comment lines (21 header, 30 source), 2 annotation lines.
+- **Result**: all 8 bound; the free functions take `Pin<&mut ffi::Serial>`, not the wrapper: `serial::read_into(port.pin_mut(), &mut buf)` (FB-015, prediction 8). A test writes text and all 256 byte values in both directions over a `socat` pty pair and reads them back; `bytes_available` sees pending bytes; the port list prints `/dev/cu.*` devices.
+- **Also found**: one `ferrobridge.toml` cannot serve the bridge with and without the facade (FB-016); `measure.sh` cuts the file.
 
 ### T0.6 — Paho MQTT C++
 - **Installability (checked 2026-12-08)**: Homebrew has only the C library (`libpaho-mqtt` 1.3.16, built with CMake and SSL, depends on `openssl@4`). `paho.mqtt.cpp` v1.6.0 (latest tag) needs CMake ≥ 3.13 (CMake 4.5.1 is installed), C++17, and either an installed Paho C ≥ 1.3.14 (`find_package(eclipse-paho-mqtt-c 1.3.14)`) or `PAHO_WITH_MQTT_C=ON` to build the C library from its submodule. SSL is on by default outside Windows. Ubuntu's `libpaho-mqttpp-dev`: not checked.
@@ -82,8 +101,11 @@ ferrobridge-cli 0.3.0 (`cargo install --locked`, 24 s), Homebrew libclang 23.1.6
 |---|---|---|
 | No configuration | 46 / 71 (65%) | 13 / 71 (18%): enums, `Timeout` (a value type), `list_ports` (returns a cxx vector of unreadable `PortInfo`) |
 | + 1 annotation line (`keeps_references = false`) | 49 / 71 (69%) | 45 / 71 (63%): `Serial` becomes constructible |
-| Without the exception classes (60 items) | 49 / 60 | 45 / 60 (75%) |
-| Minimum use (open, configure, read, write, list) | — | open and configure only → T0.5 |
+| + facade (8 items, 51 lines of C++, 2 more annotation lines) | — | 51 / 71 (72%): `read(uint8_t*, size_t)`, `write(const uint8_t*, size_t)`, `available` and the three `PortInfo` fields through the facade |
+| Without the exception classes (60 items) | 49 / 60 | 45 / 60 (75%) → with the facade 51 / 60 (85%) |
+| Minimum use (open, configure, read, write, list) | — | annotated: open and configure only; **with the facade: all five**, tested on a `socat` pty pair |
+
+Still unreachable with the facade: 9 `Serial` members, all convenience overloads that Rust rebuilds from `read_into`/`write_bytes` (`waitByteTimes`, `read` into a vector or string or returning a string, both `readline`, `readlines`, `write` of a vector or string), and the 11 items of the exception classes (C++ exceptions already reach Rust as `Err` with their `what()` text).
 
 | Unbound (annotated run) | Items | Reason | FB |
 |---|---|---|---|
@@ -97,7 +119,7 @@ Without configuration, 3 more are unbound (the `Serial` constructor, `setPort`, 
 ```bash
 export LIBCLANG_PATH="$(brew --prefix llvm)/lib"
 ferrobridge --version                     # 0.3.0
-measure/serial/measure.sh                 # TOTAL 71; raw 38 functions/methods, 28 skipped; annotated 41, 25
+measure/serial/measure.sh                 # TOTAL 71; raw 38 functions/methods, 28 skipped; annotated 41, 25; facade 49, 25
 measure/mqtt/measure.sh                   # T0.6
 ```
 
@@ -114,8 +136,8 @@ measure/mqtt/measure.sh                   # T0.6
 ## Acceptance
 - [x] T0.1: every unbound item of `serial.h` with its reason
 - [x] T0.2: "bound without annotations / total" in the report
-- [ ] T0.3: "with annotations" column complete; every annotation cites `file:line`
-- [ ] T0.4: a Rust test links against the vendored serial sources, or the blocker is recorded
-- [ ] T0.5: raw / annotated / facade coverage and facade size compared; bytes round-trip on a pty pair
+- [x] T0.3: "with annotations" column complete; every annotation cites `file:line`
+- [x] T0.4: a Rust test links against the vendored serial sources, or the blocker is recorded
+- [x] T0.5: raw / annotated / facade coverage and facade size compared; bytes round-trip on a pty pair
 - [ ] T0.6: Paho numbers for connect, subscribe, publish, receive
 - [ ] T0.7: ADR-0002 accepted; every friction in `docs/ferrobridge-feedback.md`

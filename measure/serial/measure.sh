@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # M0 measurement of wjwwood/serial (T0.1–T0.3): counts the public items of serial.h and generates
-# the bridge without and with measure/serial/ferrobridge.toml. Output goes to a temporary directory;
+# the bridge without and with measure/serial/ferrobridge.toml, then with the facade
+# (measure/serial/serial_ext.h) as a second header of the same bridge. Output goes to a temporary directory;
 # nothing here is committed. Needs ferrobridge-cli 0.3.0 and Homebrew LLVM.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -14,11 +15,17 @@ python3 -I measure/count_items.py "$header" "${flags[@]}" \
   > "$out/count.tsv"
 tail -1 "$out/count.tsv"
 
-for run in raw annotated; do
-  config=()
-  [[ $run == annotated ]] && config=(--config measure/serial/ferrobridge.toml)
-  ferrobridge generate "$header" --out-dir "$out/$run" --include-as serial/serial.h \
-    "${config[@]+"${config[@]}"}" -- "${flags[@]}" > "$out/$run.log" 2>&1
+generate() {
+  local run=$1; shift
+  ferrobridge generate --out-dir "$out/$run" "$@" > "$out/$run.log" 2>&1
   echo "$run: $(grep '^✓' "$out/$run.log")"
-done
+}
+generate raw "$header" --include-as serial/serial.h -- "${flags[@]}"
+# FB-016: annotations for items that are not in the bridge are errors, so the run without the facade
+# uses the part of the file before the facade's annotations.
+sed '/^# --- Facade/,$d' measure/serial/ferrobridge.toml > "$out/serial-only.toml"
+generate annotated "$header" --include-as serial/serial.h \
+  --config "$out/serial-only.toml" -- "${flags[@]}"
+generate facade "$header" measure/serial/serial_ext.h --include-as serial/serial.h --include-as serial_ext.h \
+  --config measure/serial/ferrobridge.toml -- "${flags[@]}" -I measure/serial
 echo "output: $out"
