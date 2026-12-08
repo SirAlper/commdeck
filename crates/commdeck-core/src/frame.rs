@@ -1,5 +1,6 @@
 //! Data moving through endpoints.
 
+use std::net::SocketAddr;
 use std::time::Instant;
 
 use bytes::Bytes;
@@ -9,12 +10,26 @@ use bytes::Bytes;
 pub struct Frame {
     /// The bytes.
     pub data: Bytes,
+    /// For network endpoints: who sent it, or who it goes to (`None`: the endpoint's
+    /// default, e.g. every client of a server).
+    pub peer: Option<SocketAddr>,
 }
 
 impl Frame {
-    /// A frame holding `data`.
+    /// A frame holding `data`, with no peer.
     pub fn new(data: impl Into<Bytes>) -> Self {
-        Self { data: data.into() }
+        Self {
+            data: data.into(),
+            peer: None,
+        }
+    }
+
+    /// A frame holding `data`, to or from `peer`.
+    pub fn with_peer(peer: SocketAddr, data: impl Into<Bytes>) -> Self {
+        Self {
+            data: data.into(),
+            peer: Some(peer),
+        }
     }
 }
 

@@ -5,7 +5,9 @@ pub mod app;
 pub mod connections;
 pub mod hex;
 pub mod log;
+pub mod net_tool;
 pub mod serial_form;
 pub mod terminal;
+pub mod traffic;
 
 pub use app::CommDeckApp;
