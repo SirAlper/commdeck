@@ -4,4 +4,4 @@ The record of architecture decisions. For a new ADR, copy `template.md` and incr
 
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
-| [0002](0002-c++-bindings-or-rust-crates.md) | Bind the C++ libraries with ferrobridge through small facades | proposed | 2026-12-08 |
+| [0002](0002-c++-bindings-or-rust-crates.md) | Bind the C++ libraries with ferrobridge through small facades | accepted | 2026-12-08 |

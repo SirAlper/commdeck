@@ -1,7 +1,7 @@
 # ADR-0002: Bind the C++ libraries with ferrobridge through small facades
 
 **Date**: 2026-12-08
-**Status**: proposed
+**Status**: accepted (2026-12-08)
 **Deciders**: Alper (project owner)
 
 ## Context

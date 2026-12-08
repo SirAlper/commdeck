@@ -67,7 +67,7 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| M0 | Measurement | The ferrobridge coverage of the serial and MQTT libraries is known in numbers; a bind-or-fall-back decision is made for each | in-progress | [`docs/plans/m0-measurement.md`](../plans/m0-measurement.md) |
+| M0 | Measurement | The ferrobridge coverage of the serial and MQTT libraries is known in numbers; a bind-or-fall-back decision is made for each | complete | [`docs/plans/m0-measurement.md`](../plans/m0-measurement.md) |
 | M1 | Repository skeleton | An empty application builds on macOS and Linux; CI is green | pending | — |
 | M2 | Serial binding | A safe Rust serial API round-trips bytes on a virtual port pair | pending | — |
 | M3 | Serial terminal | The user can talk to a serial device from a window | pending | — |
@@ -78,9 +78,9 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 | M6 | MQTT (v0.2) | The user can connect to a broker, subscribe and publish; the MQTT ↔ serial bridge | pending | — |
 
 ## Open Questions
-- [ ] M0 result: is the serial library bound with ferrobridge or through the pure-Rust fallback? (This decides the ferrobridge value of the MVP.)
-- [ ] For MQTT in v0.2: a C++ library or pure Rust? (Depends on the MQTT measurement in M0.)
-- [ ] Distribution: downloadable binaries only, or also crates.io (`cargo install commdeck`)? Vendored C++ sources may make crates.io harder.
+- [x] M0 result: is the serial library bound with ferrobridge or through the pure-Rust fallback? (This decides the ferrobridge value of the MVP.) **Answered (ADR-0002, 2026-12-08):** bound with ferrobridge through an 8-item facade; `serialport` stays as an alternative backend.
+- [x] For MQTT in v0.2: a C++ library or pure Rust? (Depends on the MQTT measurement in M0.) **Answered (ADR-0002, 2026-12-08):** Paho MQTT C++ through a 12-item `Session` facade; `rumqttc` stays as an alternative backend and becomes the default if Paho's build proves impractical in M6.
+- [ ] Distribution: downloadable binaries only, or also crates.io (`cargo install commdeck`)? Vendored C++ sources may make crates.io harder. (ADR-0002 keeps C++ for both libraries, so this stays open for M8.)
 - [ ] Policy for exposing a bridge on the network: the default is `127.0.0.1` only; how does the user confirm exposing it beyond that?
 - [ ] When does Windows come? (After v0.1, depending on user demand.)
 - [ ] Do other embedded/IoT developers want this tool? (To be validated with the v0.1 announcement.)
@@ -96,4 +96,4 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 | No interest from other users | Medium | Low | The primary value is the owner's own use and the ferrobridge findings |
 
 ---
-*Status: DRAFT — requirements only. Implementation planning pending via `/ecc:plan docs/prd/commdeck.prd.md`, which picks the next `pending` milestone (M0).*
+*Status: M0 complete (2026-12-08, ADR-0002 accepted). Implementation planning continues via `/ecc:plan docs/prd/commdeck.prd.md`, which picks the next `pending` milestone (M1).*
