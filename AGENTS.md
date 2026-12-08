@@ -21,7 +21,8 @@ Status: **Milestone 0 (measurement) is in progress** (`docs/plans/m0-measurement
 - **Use ferrobridge from outside:** only `ferrobridge = "0.3"` / `ferrobridge-build = "0.3"` from crates.io and `ferrobridge-cli` 0.3.x; never a path dependency on a ferrobridge checkout (it would hide friction). If ferrobridge needs a fix, do not wait: work around it on 0.3 and log it.
 - **Log every friction immediately** in `docs/ferrobridge-feedback.md` (an `FB-NNN` id, severity, workaround). Small ones too.
 - **No UI code until ADR-0002 is accepted.**
-- Everything in the repo (documents, comments, commit messages) is written in English. Commits carry no AI attribution.
+- Everything in the repo (documents, comments, commit messages) is written in English.
+- **No AI attribution anywhere:** no assistant or tool vendor is named in commits (messages, authors, trailers), pull requests, issues or tracked files. Assistant-specific instruction files and settings stay untracked (local excludes in `.git/info/exclude`); this file is the tracked source of the project instructions. A planning command that writes its plan elsewhere: move the plan to `docs/plans/`.
 
 ## Layout (planned, see the PRD)
 - `vendor/serial/`: wjwwood/serial as a git submodule (MIT). Vendored C++ is never edited.
