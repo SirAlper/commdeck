@@ -34,6 +34,10 @@ exceptions = [
     # The Windows clipboard backend of arboard (eframe's `clipboard` feature); Windows only.
     { crate = "clipboard-win", allow = ["BSL-1.0"] },
     { crate = "error-code", allow = ["BSL-1.0"] },
+    # The pure Rust serial backend of commdeck-serial (feature `serialport`, M2). MPL-2.0 is file-level
+    # copyleft: the crate is used unmodified from crates.io, which puts no obligation on CommDeck's own
+    # files; its source stays available there. Accepted by the owner with the M2 plan (ADR-0005).
+    { crate = "serialport", allow = ["MPL-2.0"] },
 ]
 
 [bans]

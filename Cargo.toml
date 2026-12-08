@@ -11,9 +11,15 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/SirAlper/commdeck"
 
 [workspace.dependencies]
+# ferrobridge's runtime must have the minor version of the CLI that generated the committed code (ADR-0003).
+cxx = "1.0.205"
 eframe = "0.38.0"
 egui = "0.38.0"
 egui_kittest = "0.38.0"
+ferrobridge = "0.3.0"
+ferrobridge-build = "0.3.0"
+serialport = { version = "4.10.1", default-features = false }
+thiserror = "2.0.21"
 
 [workspace.lints.rust]
 # Only the binding crates (M2 on) may use `unsafe`; they override this in their own `[lints]`.
