@@ -3,7 +3,7 @@
 **Source PRD**: `docs/prd/commdeck.prd.md`
 **Selected Milestone**: M1 — Repository skeleton: an empty application builds on macOS and Linux; CI is green.
 **Complexity**: Small
-**Status**: in progress. Plan approved by the owner on 2026-12-08.
+**Status**: complete (2026-12-08). Plan approved by the owner on 2026-12-08; CI green on the first run.
 
 ## Summary
 Turn the repository into a Cargo workspace with two crates, `commdeck-core` (no UI, no C++; empty for now) and `commdeck` (the eframe application, which opens one empty window), with the lints, license checks and CI that every later milestone builds on. Record the two decisions the architecture assigns to M1: ADR-0001 (egui/eframe, thread-confined drivers, no tokio) and ADR-0005 (licenses and vendoring). No binding crate yet: `commdeck-serial` comes in M2, `commdeck-netinfo` in M4, `commdeck-mqtt` in M6, each when its first code exists.
@@ -70,7 +70,7 @@ M1 has no ferrobridge work. Still recorded for ferrobridge: nothing, unless a fe
 - **Action**: `README.md` (status: pre-release; build: Rust stable, on Linux the eframe system packages from the CI job; links). `docs/ferrobridge-issue-template.md`. `AGENTS.md`: status M1, the real layout, `cargo run -p commdeck`.
 - **Validate**: every link in `README.md` resolves to a tracked file (`grep -o '](\([^)]*\))'` check); no assistant or tool vendor is named in tracked files (AGENTS.md).
 
-### T1.5 — CI · written 2026-12-08, waiting for the GitHub repository
+### T1.5 — CI · done 2026-12-08
 - **Action**: `.github/workflows/ci.yml`:
   - `check` matrix `ubuntu-24.04`, `macos-15`: fmt, clippy `-D warnings`, test, doc. Linux installs the eframe build packages (`libxkbcommon-dev`, `libwayland-dev`, `libxcb-render0-dev`, `libxcb-shape0-dev`, `libxcb-xfixes0-dev`, `libgl1-mesa-dev` — confirmed against eframe 0.38's README while writing the job).
   - `deny`: `EmbarkStudios/cargo-deny-action`.
@@ -78,7 +78,8 @@ M1 has no ferrobridge work. Still recorded for ferrobridge: nothing, unless a fe
   - No submodule checkout and no `socat`/`mosquitto` yet: nothing in M1 uses them. M2 adds the submodule, `socat` and the regeneration check; M6 adds `mosquitto`.
 - **Needs the owner**: the GitHub repository `SirAlper/commdeck` does not exist yet, and nothing has been pushed. Creating it (public or private) and the first push are the owner's decision; the plan stops before them and asks.
 - **Result so far**: the workflow parses (YAML), and every command in it passes locally on macOS, including the MSRV check on Rust 1.95. The Linux job is untested until the first push.
-- **Validate**: CI green on both operating systems for the M1 commit.
+- **Result**: the public repository `SirAlper/commdeck` was created by the owner's decision; on pull request #1 all four jobs passed on the first run (`check` on `ubuntu-24.04` and `macos-15`, `msrv` in 1 min 37 s, `cargo deny` in 39 s).
+- **Validate**: CI green on both operating systems for the M1 commit. ✓
 
 ## Validation
 ```bash
@@ -105,4 +106,4 @@ gh run list --limit 1                     # CI green (after the owner's push)
 - [x] T1.2: `cargo deny check` passes, every exception has a reason
 - [x] T1.3: ADR-0001 and ADR-0005 written and accepted by the owner
 - [x] T1.4: README, issue template, AGENTS.md updated; no assistant name in tracked files
-- [ ] T1.5: CI green on `ubuntu-24.04` and `macos-15`
+- [x] T1.5: CI green on `ubuntu-24.04` and `macos-15`
