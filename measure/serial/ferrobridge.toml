@@ -29,3 +29,18 @@ keeps_references = false
 #   write: `data` is an array of `size` bytes, read by `::write` during the call only
 #          (src/serial.cc:270-274 → :277-280 → src/impl/unix.cc:615-712).
 # Both would stay unbound anyway: they return `size_t` (FB-001).
+
+# `serial::list_ports()` needs no annotation: it takes nothing and returns `PortInfo` objects built
+# and copied by value (src/impl/list_ports/list_ports_osx.cc:210-284,
+# src/impl/list_ports/list_ports_linux.cc:297-334). Its result is unusable for another reason: the
+# fields of `PortInfo` cannot be read (FB-006). On macOS only IOKit callout paths (`/dev/cu.*`) are
+# listed (list_ports_osx.cc:241, `get_device_path`), so `socat` ptys never appear in the list.
+
+# --- Facade (measure/serial/serial_ext.h), T0.5 ---
+# Both pointers are arrays of `len` bytes used only during the call (serial_ext.cc → Serial::read /
+# Serial::write, see above).
+[functions."commdeck_serial::read_into".params]
+buf = { slice = "len" }
+
+[functions."commdeck_serial::write_bytes".params]
+data = { slice = "len" }
