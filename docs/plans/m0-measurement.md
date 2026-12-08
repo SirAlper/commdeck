@@ -3,10 +3,12 @@
 **Source PRD**: `docs/prd/commdeck.prd.md`
 **Selected Milestone**: M0 — Measurement: the ferrobridge coverage of the serial and MQTT libraries is known in numbers; a bind-or-fall-back decision is made for each.
 **Complexity**: Medium
-**Status**: in progress. Plan approved by the owner on 2026-12-08. T0.1–T0.6 are done (serial and Paho); T0.7 (ADR-0002) is left. This file becomes the M0 report: when M0 ends, the sections Summary, Method, Numbers and Decision are filled in, as in ferrobridge's own M8 report.
+**Status**: in progress. Plan approved by the owner on 2026-12-08. T0.1–T0.6 are done (serial and Paho); ADR-0002 is written and waits for the owner's acceptance. This file becomes the M0 report: when M0 ends, the sections Summary, Method, Numbers and Decision are filled in, as in ferrobridge's own M8 report.
 
 ## Summary
 Bind two C++ communication libraries with ferrobridge 0.3 from crates.io, the way an outside user would, and measure how much of each is reachable from safe Rust: without configuration, with annotations, and with a small C++ facade. Every point of friction goes to `docs/ferrobridge-feedback.md`. M0 ends with ADR-0002: for each library, bind it with ferrobridge or fall back to a pure Rust crate (`serialport`, `rumqttc`). The priority rule of the PRD applies: annotations and a facade are tried, and counted, before any fallback.
+
+**Result**: both libraries bind. Neither reaches its minimum use from safe Rust without help (serial: open and configure only, and only after one annotation; Paho: nothing), and both reach all of it with one or two annotation lines and a small C++ facade (serial: 8 items, 51 lines; Paho: 12 items, 94 lines), tested over a `socat` pty pair and against `mosquitto`. 20 frictions are logged (FB-001…FB-020; 3 🟠, 13 🟡, 4 🔵), none blocking. Decision: ADR-0002, bind both through facades and keep `serialport` / `rumqttc` as alternative backends.
 
 No application or UI code is written in M0. The only code is measurement scripts (`measure/`), a facade header if T0.5 needs it, and a throwaway crate for the build test (T0.4).
 
@@ -110,7 +112,7 @@ The throwaway build crate of T0.4 lives outside the repo (session scratchpad); o
 - **Facade** (`measure/mqtt/mqtt_session.h/.cc`, architecture §8): `Session` (constructor, `connect`, `disconnect`, `is_connected`, `subscribe`, `unsubscribe`, `publish`, `try_receive`) and `Received` (`topic`, `payload`, `qos`, `retained`): 12 items, 94 lines of C++ (43 header, 51 source), 2 annotation lines (`keeps_references = false` for `Session`, which holds `std::unique_ptr<mqtt::client>` to a forward-declared class, and `data = { slice = "len" }`), each promise citing Paho's source (`measure/mqtt/ferrobridge.toml`). All 12 bind; `try_receive` returns `Result<Option<Received>>`.
 - **Link test** (scratch crate, crates.io `ferrobridge` 0.3.0, static `paho-mqttpp3` + `paho-mqtt3a` linked by hand after `compile()`, FB-014): against a local `mosquitto` 2.1.4 on a free port, two sessions connect, one subscribes to `commdeck/test/#`, the other publishes all 256 byte values with QoS 1; the message arrives with its topic, payload and QoS; a second `try_receive(100)` is `None`; unsubscribe and disconnect work. Connecting to a port with no broker is `Err("commdeck_mqtt::Session::connect: MQTT error [-1]: TCP/TLS connect failure")`. 15 s from `cargo new` to the first green test; it linked on the first try.
 
-### T0.7 — Decision
+### T0.7 — Decision · ADR written 2026-12-08, waiting for acceptance
 - **Action**: ADR-0002 (`docs/adr/0002-c++-bindings-or-rust-crates.md`), with the rule from the planning notes: bind a library if its minimum use (serial: open, configure, read, write, list; MQTT: connect, subscribe, publish, receive) is reachable with annotations and a small facade; otherwise use `serialport` / `rumqttc`. Fill the report sections, the summary numbers in the feedback log, and the PRD's open questions it answers.
 - **Validate**: ADR accepted by the owner; PRD M0 row `complete`.
 
@@ -134,6 +136,17 @@ Still unreachable with the facade: 9 `Serial` members, all convenience overloads
 | `PortInfo::port`, `description`, `hardware_id` | 3 | fields of a class that is not a value type | FB-006 |
 
 Without configuration, 3 more are unbound (the `Serial` constructor, `setPort`, `setTimeout(Timeout&)`: "C++ has a place to keep the reference"), and the 29 bound `Serial` methods cannot be reached because no `Serial` can be created (FB-005).
+
+## Method
+For each library, the same three runs: `ferrobridge generate` with no configuration, with annotations written only from the C++ source (each citing `file:line`), and with a facade header added to the same bridge. The denominator is counted independently of ferrobridge with libclang (`measure/count_items.py`, the M8 rules). "Reachable" means callable from safe Rust: a bound method of a class with no owning wrapper (FB-005) does not count. The minimum use of each library is then exercised in a throwaway crate that depends only on crates.io releases, against real endpoints (`socat` ptys, `mosquitto`). Times are tool time from `cargo new` to the first green test.
+
+## Decision
+[ADR-0002](../adr/0002-c++-bindings-or-rust-crates.md) (proposed): bind wjwwood/serial and Paho MQTT C++ with ferrobridge 0.3, each through a small C++ facade that only covers what ferrobridge cannot bind; `serialport` and `rumqttc` stay as alternative backends behind the same driver API and the same conformance tests. The facade size and the annotation lines are tracked per ferrobridge release.
+
+| | Minimum use reachable: raw | annotated | with facade | Facade | Decision |
+|---|---|---|---|---|---|
+| wjwwood/serial | 0 / 5 (`Serial` cannot be constructed) | 2 / 5 (open, configure) | 5 / 5 | 8 items, 51 lines | bind (M2) |
+| Paho MQTT C++ | 0 / 4 | 0 / 4 (no honest promise on `mqtt::client`) | 4 / 4 | 12 items, 94 lines | bind (M6, v0.2) |
 
 ## Validation
 ```bash
