@@ -3,7 +3,7 @@
 **Source PRD**: `docs/prd/commdeck.prd.md`
 **Selected Milestone**: M2 — Serial binding: a safe Rust serial API round-trips bytes on a virtual port pair.
 **Complexity**: Medium
-**Status**: in progress. Plan approved by the owner on 2026-12-08, with the MPL-2.0 exception for `serialport`.
+**Status**: complete (2026-12-09). Plan approved by the owner on 2026-12-08, with the MPL-2.0 exception for `serialport`; CI green on pull request #2.
 
 ## Summary
 Create `commdeck-serial`, the first binding crate: wjwwood/serial bound with ferrobridge 0.3 through the M0 facade, with the generated code committed in a private module (ADR-0002), and a small safe API (`SerialConfig`, `SerialPort`, `list_ports`) that hides every `ffi`, `Pin` and `cxx` type. The pure Rust `serialport` crate implements the same API as a second backend, and one conformance suite runs against both over a `socat` pty pair: the differential test ADR-0002 promised. CI builds without libclang and checks that regenerating the committed code changes nothing (ADR-0003).
@@ -53,9 +53,9 @@ No UI and no threads yet: the `Driver` trait, its thread and the terminal come i
 - **Result**: the submodule, the facade and the annotations moved into the crate; `measure/serial/measure.sh` prints the M0 numbers unchanged (TOTAL 71; facade 49 bound, 25 skipped). The committed bridge is 1 823 lines (`bridge.rs` 1 612, `shim.h` 91, `shim.cc` 120). No crate in the build graph depends on libclang; a clean build with `LIBCLANG_PATH=/nonexistent` succeeds. **The generated code passes every workspace lint** (clippy `all`, `unwrap_used`, `undocumented_unsafe_blocks`, `missing_docs`) except `unsafe_code` (cxx's `unsafe extern`, expected) and `dead_code` (the safe API uses part of the bridge); only those two are allowed on `mod generated`. Found: `Build::committed` does not put its directory on the include path (FB-021). The vendored `IOMasterPort` deprecation (M0 T0.4) is silenced with `-Wno-deprecated-declarations` on macOS instead of warning on every build. Facade unchanged: 8 items, 51 lines of C++, 3 annotation lines.
 - **Validate**: `LIBCLANG_PATH= cargo build -p commdeck-serial` (libclang hidden) succeeds; clippy `-D warnings` clean; a unit test pins the number of "not bound" items listed in `bridge.rs` (25 in M0), so a ferrobridge upgrade that binds more or less shows up.
 
-### T2.2 — Regeneration check (ADR-0003) · ADR accepted 2026-12-09, waiting for CI
+### T2.2 — Regeneration check (ADR-0003) · done 2026-12-09
 - **Action**: ADR-0003 (committed bindings; CLI version pinned to the runtime's minor version; regeneration checked in CI on Linux and macOS). CI job `regen` per OS: install libclang (`libclang-18-dev` / Homebrew `llvm`), `cargo install ferrobridge-cli --version 0.3.0 --locked`, run `scripts/regen-serial.sh`, `git diff --exit-code`.
-- **Result so far**: regeneration is reproducible (twice the same files), and Apple's libclang 21 generates the same files as Homebrew's libclang 23; a hand edit of `bridge.rs` is undone by the script, so `git diff --exit-code` fails. The Linux side runs for the first time in CI.
+- **Result so far**: regeneration is reproducible (twice the same files), and Apple's libclang 21 generates the same files as Homebrew's libclang 23; a hand edit of `bridge.rs` is undone by the script, so `git diff --exit-code` fails. **In CI, Linux (libclang 18) and macOS (Homebrew LLVM) regenerate exactly the committed files**: the output does not depend on the platform.
 - **Validate**: locally, editing a line of `src/generated/bridge.rs` makes `scripts/regen-serial.sh && git diff --exit-code` fail. If Linux and macOS generate different code, that is a finding; the job then checks only the platform the committed code came from, and the difference is logged.
 
 ### T2.3 — The safe API (test first) · done 2026-12-09
@@ -63,7 +63,7 @@ No UI and no threads yet: the `Driver` trait, its thread and the terminal come i
 - **Result**: 13 mapping and error tests written first and seen failing, then passing. `SerialPort::open`/`open_with(Backend, …)`, `read`, `write_all`, `bytes_available`, `list_ports`/`list_ports_with`; `Backend::ALL` lists the enabled backends, the default first. `SerialPort` is `!Send` when `fb` is enabled (ADR-0001). ferrobridge's error keeps only `what()`, not the exception class, so a missing port is recognised from wjwwood's `ENOENT` text (FB-022). The `serialport` backend rejects mark/space parity and 1.5 stop bits with `InvalidConfig`.
 - **Validate**: `cargo test -p commdeck-serial --lib` (mapping tests) passes; the public API contains no `cxx`, `ffi`, `Pin` or `ferrobridge` type (`cargo doc` of the crate shows none).
 
-### T2.4 — Conformance over a `socat` pty pair (both backends) · done on macOS 2026-12-09
+### T2.4 — Conformance over a `socat` pty pair (both backends) · done 2026-12-09
 - **Action**: `tests/support`: start `socat -d -d pty,raw,echo=0,link=$T/a pty,raw,echo=0,link=$T/b`, wait for both links, kill on drop; skip with a printed reason when `socat` is missing. The suite is written once, generic over the backend (a crate-private trait), and instantiated for each enabled backend:
   - text and all 256 byte values round-trip A → B and B → A;
   - `bytes_available` sees pending bytes;
@@ -71,14 +71,14 @@ No UI and no threads yet: the `Driver` trait, its thread and the terminal come i
   - `list_ports` returns without error (pty paths are not expected in it on macOS, M0 T0.3).
 - **Validate**: `cargo test -p commdeck-serial` (default `fb`) and `cargo test -p commdeck-serial --no-default-features --features serialport` pass on macOS; both run in CI on Linux and macOS.
 
-### T2.5 — Error paths · done on macOS 2026-12-09
+### T2.5 — Error paths · done 2026-12-09
 - **Action**: tests: opening `/dev/does-not-exist` → `Err(NotFound or Io)` whose message carries the C++ exception text (`fb`) or the OS error (`serialport`); writing after the other end of the pty closes → `Err`, never a hang or a panic.
 - **Result (T2.4 + T2.5)**: 7 conformance tests pass on macOS with both backends, 5 runs in a row, 0.07 s per run. The differential test found one difference on the first run, in `serialport`, not in ferrobridge: on macOS it sets every non-zero baud rate with the `IOSSIOSPEED` ioctl, which fails on a pty with `ENOTTY` ("Not a typewriter"; noted in serialport 4.10.1 `src/posix/termios.rs:93-97`). wjwwood/serial opens the same ptys at 115200. The tests open ptys with baud 0 for `serialport` on macOS (a pty has no line speed); real devices are unaffected. Both backends agree on everything else: timeouts (`Ok(0)` after ~20 ms), empty reads and writes, a missing port (`NotFound`), writes after the other side is gone (`Io` within the time limit, no hang).
 - **Validate**: both tests pass with both backends.
 
-### T2.6 — CI, docs, logs · written 2026-12-09, waiting for CI
+### T2.6 — CI, docs, logs · done 2026-12-09
 - **Action**: CI: `actions/checkout` with `submodules: true`; `socat` (apt / brew); a `serialport` backend run; the `regen` job. `serialport` without its default `libudev` feature if port listing works without it on Linux (no `libudev-dev` on users' machines); otherwise add `libudev-dev` to the Linux packages and the README. `AGENTS.md` and `README.md`: layout, `git submodule update --init`, commands. Facade size and annotation lines recorded in this plan (M0: 8 items / 51 lines, 3 annotation lines).
-- **Result so far**: CI checks out the submodule, installs `socat`, runs clippy and tests with all features and with `serialport` alone, and the `regen` job; `serialport` is used without `libudev` (Linux lists ports from sysfs, `src/posix/enumerate.rs:643`), so no new system package. `deny.toml` allows MPL-2.0 for `serialport` only; ADR-0005 records it. Every CI command passes locally on macOS, including `cargo +1.95 check --all-features`.
+- **Result so far**: CI checks out the submodule, installs `socat`, runs clippy and tests with all features and with `serialport` alone, and the `regen` job; `serialport` is used without `libudev` (Linux lists ports from sysfs, `src/posix/enumerate.rs:643`), so no new system package. `deny.toml` allows MPL-2.0 for `serialport` only; ADR-0005 records it. Every CI command passes locally on macOS, including `cargo +1.95 check --all-features`. On pull request #2 all six jobs passed on the first run: both backends' pty tests on Linux and macOS, wjwwood/serial compiled on Linux, and the regeneration check on both platforms.
 - **Validate**: CI green on both OSes; `cargo deny check` passes.
 
 ## Validation
@@ -106,8 +106,8 @@ cargo deny check
 
 ## Acceptance
 - [x] T2.1: `commdeck-serial` builds without libclang; the not-bound count is pinned by a test
-- [ ] T2.2: ADR-0003 accepted; the `regen` job fails on a hand edit
+- [x] T2.2: ADR-0003 accepted; the `regen` job fails on a hand edit
 - [x] T2.3: safe API with mapping tests; no `ffi`/`cxx` type in the public API
-- [ ] T2.4: conformance suite passes on both backends over `socat`, on macOS and Linux
-- [ ] T2.5: error-path tests pass on both backends
-- [ ] T2.6: CI green; docs, facade size and the feedback log updated
+- [x] T2.4: conformance suite passes on both backends over `socat`, on macOS and Linux
+- [x] T2.5: error-path tests pass on both backends
+- [x] T2.6: CI green; docs, facade size and the feedback log updated
