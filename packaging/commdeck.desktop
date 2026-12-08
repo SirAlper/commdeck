@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=CommDeck
+GenericName=Communications manager
+Comment=Serial terminal, TCP/UDP tool, connections list and serial-TCP bridges
+Exec=commdeck
+Terminal=false
+Categories=Development;Utility;
+Keywords=serial;tty;tcp;udp;bridge;terminal;
+StartupWMClass=commdeck

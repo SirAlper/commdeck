@@ -4,7 +4,16 @@ A desktop communications manager for embedded and IoT work: a serial terminal, a
 
 CommDeck is also a field trial of [ferrobridge](https://crates.io/crates/ferrobridge) 0.3: its serial and MQTT drivers are C++ libraries ([wjwwood/serial](https://github.com/wjwwood/serial), [Eclipse Paho MQTT C++](https://github.com/eclipse-paho/paho.mqtt.cpp)) bound with ferrobridge from crates.io, and every point of friction is logged in [`docs/ferrobridge-feedback.md`](docs/ferrobridge-feedback.md).
 
-**Status: pre-release.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the serial terminal works (M3): open a port, send text or hex, see what arrives as text or a hex dump, and save the log; the connections panel lists the machine's TCP/UDP sockets with their processes and the serial ports (M4); the TCP/UDP tool starts a TCP server, a TCP client or a UDP socket with one click (M5); bridges expose a serial port as a TCP server, like `ser2net`, and are saved in TOML profiles (M7). Ports are reached through wjwwood/serial (bound with ferrobridge) or, optionally, the `serialport` crate. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
+**Status: v0.1 release candidate (serial, TCP, UDP); MQTT comes in v0.2.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the serial terminal works (M3): open a port, send text or hex, see what arrives as text or a hex dump, and save the log; the connections panel lists the machine's TCP/UDP sockets with their processes and the serial ports (M4); the TCP/UDP tool starts a TCP server, a TCP client or a UDP socket with one click (M5); bridges expose a serial port as a TCP server, like `ser2net`, and are saved in TOML profiles (M7). Ports are reached through wjwwood/serial (bound with ferrobridge) or, optionally, the `serialport` crate. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
+
+## Install
+
+Release archives are on the [releases page](https://github.com/SirAlper/commdeck/releases): `commdeck-<version>-macos-arm64.zip` (Apple silicon, macOS 11 or newer) and `commdeck-<version>-linux-x86_64.tar.gz` (glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 and later).
+
+- **macOS**: unzip and move `CommDeck.app` to Applications. The app is not notarized, so the first launch needs right-click → Open → Open (or System Settings → Privacy & Security → "Open Anyway").
+- **Linux**: `tar -xzf` and run `./commdeck`; `commdeck.desktop` adds it to the application menu (see [`docs/releasing.md`](docs/releasing.md#linux-requirements)). Serial ports need the device group (`dialout` on Debian and Ubuntu).
+
+Each archive carries `THIRD_PARTY_NOTICES`. On Intel Macs and other Linux architectures, build from source.
 
 ## Building
 
@@ -44,7 +53,7 @@ cargo test --workspace --all-features   # the serial tests need socat (brew/apt 
 cargo deny check
 ```
 
-ferrobridge findings are filed upstream with [`docs/ferrobridge-issue-template.md`](docs/ferrobridge-issue-template.md).
+Releases: [`docs/releasing.md`](docs/releasing.md) and [`CHANGELOG.md`](CHANGELOG.md). ferrobridge findings are filed upstream with [`docs/ferrobridge-issue-template.md`](docs/ferrobridge-issue-template.md).
 
 ## License
 

@@ -1,0 +1,24 @@
+# cargo-about: the Rust part of THIRD_PARTY_NOTICES (scripts/notices.sh, ADR-0005).
+# The accepted list is deny.toml's allow list plus its per-crate exceptions, which cargo deny checks
+# crate by crate in CI. MPL-2.0 (serialport) is not here: releases use the default features only.
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+]
+# The release targets (release.yml).
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+]
+# Workspace crates are CommDeck itself.
+ignore-dev-dependencies = true
+ignore-build-dependencies = false

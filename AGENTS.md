@@ -6,7 +6,7 @@ Its main purpose is to try **ferrobridge 0.3 from crates.io** the way an outside
 
 Open source: `MIT OR Apache-2.0`.
 
-Status: **Milestone 8 (packaging, v0.1) is next** (`docs/plans/`). M0–M5 and M7 are complete (T7.3 waits for M6): ADR-0002 binds both C++ libraries with ferrobridge through small facades; the serial terminal works over both serial backends; the connections panel lists sockets and serial ports; the TCP/UDP tool runs a server, client or UDP socket; serial ↔ TCP bridges are saved in profiles (ADR-0004, proposed).
+Status: **v0.1 is ready to tag; Milestone 6 (MQTT, v0.2) is next** (`docs/plans/`). M0–M5, M7 and M8 are done (T7.3 waits for M6; M8 leaves the `v0.1.0` tag, publishing the draft release and filing the ferrobridge issues to the owner): ADR-0002 binds both C++ libraries with ferrobridge through small facades; the serial terminal works over both serial backends; the connections panel lists sockets and serial ports; the TCP/UDP tool runs a server, client or UDP socket; serial ↔ TCP bridges are saved in profiles (ADR-0004, proposed); releases are built by `.github/workflows/release.yml` from a tag (`docs/releasing.md`).
 
 ## Documents
 - Requirements (PRD): `docs/prd/commdeck.prd.md`. The planning command `/ecc:plan docs/prd/commdeck.prd.md` reads this file. The owner keeps a Turkish copy in personal notes; when one changes, both are updated together.
@@ -30,6 +30,7 @@ Status: **Milestone 8 (packaging, v0.1) is next** (`docs/plans/`). M0–M5 and M
 - `crates/commdeck-serial`: serial ports behind one safe API, two backends: `fb` (default; wjwwood/serial bound with ferrobridge) and `serialport` (pure Rust). `vendor/serial/` is the submodule (never edited, ADR-0005), `cpp/` the facade, `ferrobridge.toml` the annotations (each cites `file:line`), `src/generated/` the committed bridge (ADR-0003; never edited, regenerate with `scripts/regen-serial.sh`), `tests/conformance.rs` the tests both backends must pass over a `socat` pty pair.
 - `crates/commdeck-netinfo`: the socket snapshot (Linux `/proc`, macOS `lsof`; ADR-0006), pure Rust, no `unsafe`.
 - Later: `commdeck-mqtt` (M6). Generated ferrobridge code lives only inside binding crates, in a private `mod generated` (ADR-0002).
+- `scripts/`: `regen-serial.sh` (ADR-0003), `package-macos.sh` / `package-linux.sh` (release archives into `dist/`), `notices.sh` (`THIRD_PARTY_NOTICES`: `packaging/notices-vendored.txt` by hand plus `cargo about` with `about.toml`/`about.hbs`). Release steps: `docs/releasing.md`; changes: `CHANGELOG.md`.
 - `measure/`: the M0 measurement scripts and facades (outside the workspace).
 - Lints: workspace-wide (`Cargo.toml`), `unsafe_code = "forbid"` except in binding crates; no `unwrap`/`expect` outside tests. Dependency licenses: `deny.toml`, one exception per crate with a reason (ADR-0005).
 
@@ -45,4 +46,5 @@ git submodule update --init                         # crates/commdeck-serial/ven
 ferrobridge doctor                                  # ferrobridge-cli 0.3.0
 scripts/regen-serial.sh && git diff --exit-code     # the committed bridge is current
 measure/serial/measure.sh                           # the M0 coverage numbers
+scripts/package-macos.sh                            # dist/CommDeck.app and its zip (needs cargo-about)
 ```

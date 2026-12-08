@@ -13,6 +13,8 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("CommDeck")
+            // Matches the .desktop file on Linux (packaging/commdeck.desktop, StartupWMClass).
+            .with_app_id("commdeck")
             .with_inner_size([960.0, 640.0])
             .with_min_inner_size([480.0, 320.0]),
         ..Default::default()
