@@ -1,7 +1,7 @@
 # ADR-0003: Commit the generated bindings and check them in CI
 
 **Date**: 2026-12-09
-**Status**: proposed
+**Status**: accepted (2026-12-09)
 **Deciders**: Alper (project owner)
 
 ## Context
