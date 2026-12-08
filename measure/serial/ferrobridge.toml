@@ -1,0 +1,31 @@
+# M0 measurement (T0.3): annotations for wjwwood/serial `serial/serial.h` (vendor/serial at 69e0372).
+# Every line is a promise about the C++ library, based on the source cited next to it
+# (paths relative to vendor/serial/). Only the unix implementation is read: CommDeck v0.1 targets
+# macOS and Linux.
+
+# `Serial` holds only `SerialImpl* pimpl_` (include/serial/serial.h:657), allocated with `new` in the
+# constructor (src/serial.cc:69) and deleted in the destructor (src/serial.cc:77). Every member of
+# `SerialImpl` is held by value (include/serial/impl/unix.h:195-214: `std::string port_`, `int fd_`,
+# `Timeout timeout_`, numbers, enums, two `pthread_mutex_t`). What a call is given is copied or used
+# only during the call:
+#   - constructor `port`: copied, `port_ (port)` (src/impl/unix.cc:112); `timeout` is taken by value
+#     and copied, `timeout_ = timeout` (src/serial.cc:72 → src/impl/unix.cc:730);
+#   - `setPort`: `port_ = port` (src/serial.cc:289 → src/impl/unix.cc:718);
+#   - `setTimeout(Timeout&)`: `timeout_ = timeout` (src/serial.cc:302 → src/impl/unix.cc:730);
+#   - `read` / `write` buffers: passed to `::read`/`::write` during the call only
+#     (src/serial.cc:127, :273 → src/impl/unix.cc:553, :583, :667).
+# The scoped locks keep `pimpl_` only for the duration of a call (src/serial.cc:35-64). The library
+# defines no subclass of `Serial`, and src/serial.cc and src/impl/unix.cc have no global or static
+# state that could hold a reference.
+[classes."serial::Serial"]
+keeps_references = false
+
+# Not annotatable (FB-008): `read` and `write` are overloaded, and a key applies to every overload
+# with that name. `buffer = { slice = "size" }` fits only `read(uint8_t*, size_t)` and is rejected
+# for the `std::vector&`/`std::string&` overloads; `data = { slice = "size" }` is rejected for
+# `write(const std::vector<uint8_t>&)`/`write(const std::string&)`. The promise would be:
+#   read:  `buffer` is an array of `size` bytes, written by `::read` during the call only
+#          (src/serial.cc:124-128 → src/impl/unix.cc:538-612);
+#   write: `data` is an array of `size` bytes, read by `::write` during the call only
+#          (src/serial.cc:270-274 → :277-280 → src/impl/unix.cc:615-712).
+# Both would stay unbound anyway: they return `size_t` (FB-001).
