@@ -6,7 +6,7 @@ Its main purpose is to try **ferrobridge 0.3 from crates.io** the way an outside
 
 Open source: `MIT OR Apache-2.0`.
 
-Status: **Milestone 1 (repository skeleton) is in progress** (`docs/plans/m1-skeleton.md`). M0 is complete: ADR-0002 binds both C++ libraries with ferrobridge through small facades. The application opens an empty window.
+Status: **Milestone 2 (serial binding) is in progress** (`docs/plans/m2-serial-binding.md`). M0 and M1 are complete: ADR-0002 binds both C++ libraries with ferrobridge through small facades; the application opens an empty window.
 
 ## Documents
 - Requirements (PRD): `docs/prd/commdeck.prd.md`. The planning command `/ecc:plan docs/prd/commdeck.prd.md` reads this file. The owner keeps a Turkish copy in personal notes; when one changes, both are updated together.
@@ -25,10 +25,10 @@ Status: **Milestone 1 (repository skeleton) is in progress** (`docs/plans/m1-ske
 - **No AI attribution anywhere:** no assistant or tool vendor is named in commits (messages, authors, trailers), pull requests, issues or tracked files. Assistant-specific instruction files and settings stay untracked (local excludes in `.git/info/exclude`); this file is the tracked source of the project instructions. A planning command that writes its plan elsewhere: move the plan to `docs/plans/`.
 
 ## Layout
-- `crates/commdeck-core`: the UI-free core (no egui, no C++, no async runtime). Empty until M2.
+- `crates/commdeck-core`: the UI-free core (no egui, no C++, no async runtime). Empty until M3.
 - `crates/commdeck`: the eframe application (`app.rs` holds the testable view).
-- Later: `commdeck-serial` (M2), `commdeck-netinfo` (M4), `commdeck-mqtt` (M6). Generated ferrobridge code lives only inside these binding crates, in a private `mod generated`, and is committed (ADR-0002).
-- `vendor/serial/`: wjwwood/serial as a git submodule (MIT); moves under `crates/commdeck-serial/` in M2. Vendored C++ is never edited (ADR-0005).
+- `crates/commdeck-serial`: serial ports behind one safe API, two backends: `fb` (default; wjwwood/serial bound with ferrobridge) and `serialport` (pure Rust). `vendor/serial/` is the submodule (never edited, ADR-0005), `cpp/` the facade, `ferrobridge.toml` the annotations (each cites `file:line`), `src/generated/` the committed bridge (ADR-0003; never edited, regenerate with `scripts/regen-serial.sh`), `tests/conformance.rs` the tests both backends must pass over a `socat` pty pair.
+- Later: `commdeck-netinfo` (M4), `commdeck-mqtt` (M6). Generated ferrobridge code lives only inside binding crates, in a private `mod generated` (ADR-0002).
 - `measure/`: the M0 measurement scripts and facades (outside the workspace).
 - Lints: workspace-wide (`Cargo.toml`), `unsafe_code = "forbid"` except in binding crates; no `unwrap`/`expect` outside tests. Dependency licenses: `deny.toml`, one exception per crate with a reason (ADR-0005).
 
@@ -39,8 +39,9 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo deny check                                    # licenses, advisories, sources
 export LIBCLANG_PATH="$(brew --prefix llvm)/lib"   # on macOS, Apple's libclang is loaded otherwise
-git submodule update --init                         # vendor/serial
+cargo test -p commdeck-serial --all-features        # both serial backends (needs socat)
+git submodule update --init                         # crates/commdeck-serial/vendor/serial
 ferrobridge doctor                                  # ferrobridge-cli 0.3.0
-ferrobridge generate vendor/serial/include/serial/serial.h --out-dir <dir> \
-  --include-as serial/serial.h -- -I vendor/serial/include
+scripts/regen-serial.sh && git diff --exit-code     # the committed bridge is current
+measure/serial/measure.sh                           # the M0 coverage numbers
 ```

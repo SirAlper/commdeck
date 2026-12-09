@@ -4,7 +4,7 @@ A desktop communications manager for embedded and IoT work: a serial terminal, a
 
 CommDeck is also a field trial of [ferrobridge](https://crates.io/crates/ferrobridge) 0.3: its serial and MQTT drivers are C++ libraries ([wjwwood/serial](https://github.com/wjwwood/serial), [Eclipse Paho MQTT C++](https://github.com/eclipse-paho/paho.mqtt.cpp)) bound with ferrobridge from crates.io, and every point of friction is logged in [`docs/ferrobridge-feedback.md`](docs/ferrobridge-feedback.md).
 
-**Status: pre-release.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the application opens an empty window. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
+**Status: pre-release.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the application opens an empty window, and the serial crate (`crates/commdeck-serial`) talks to ports through wjwwood/serial or the `serialport` crate. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
 
 ## Building
 
@@ -22,14 +22,14 @@ On Linux (Debian/Ubuntu), eframe needs:
 sudo apt-get install libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
 ```
 
-From Milestone 2 on, building the serial driver also needs a C++17 compiler; libclang is only needed to regenerate the committed bindings.
+Building the serial crate also needs a C++17 compiler (Xcode command line tools, or `g++`). libclang is only needed to regenerate the committed bindings (`scripts/regen-serial.sh`).
 
 ## Development
 
 ```bash
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo test --workspace --all-features   # the serial tests need socat (brew/apt install socat)
 cargo deny check
 ```
 

@@ -1,0 +1,38 @@
+[package]
+name = "commdeck-serial"
+description = "Serial ports for CommDeck: wjwwood/serial bound with ferrobridge, or the serialport crate, behind one safe API."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["fb"]
+# wjwwood/serial (C++), bound with ferrobridge (ADR-0002). Needs a C++17 compiler, not libclang.
+fb = ["dep:cxx", "dep:ferrobridge", "dep:ferrobridge-build"]
+# The pure Rust `serialport` crate: the fallback and the second side of the conformance tests.
+serialport = ["dep:serialport"]
+
+[dependencies]
+cxx = { workspace = true, optional = true }
+ferrobridge = { workspace = true, optional = true }
+serialport = { workspace = true, optional = true }
+thiserror.workspace = true
+
+[build-dependencies]
+ferrobridge-build = { workspace = true, optional = true }
+
+# The workspace lints, except that `unsafe_code` is `deny` instead of `forbid`: the committed
+# ferrobridge bridge (cxx's `unsafe extern "C++"`) needs `#[allow(unsafe_code)]` on its module,
+# and `forbid` cannot be relaxed. Everything outside `mod generated` still may not use `unsafe`.
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+undocumented_unsafe_blocks = "deny"

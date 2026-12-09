@@ -69,7 +69,7 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 |---|---|---|---|---|
 | M0 | Measurement | The ferrobridge coverage of the serial and MQTT libraries is known in numbers; a bind-or-fall-back decision is made for each | complete | [`docs/plans/m0-measurement.md`](../plans/m0-measurement.md) |
 | M1 | Repository skeleton | An empty application builds on macOS and Linux; CI is green | complete | [`docs/plans/m1-skeleton.md`](../plans/m1-skeleton.md) |
-| M2 | Serial binding | A safe Rust serial API round-trips bytes on a virtual port pair | pending | — |
+| M2 | Serial binding | A safe Rust serial API round-trips bytes on a virtual port pair | complete | [`docs/plans/m2-serial-binding.md`](../plans/m2-serial-binding.md) |
 | M3 | Serial terminal | The user can talk to a serial device from a window | pending | — |
 | M4 | Connections panel | The user sees local connections, ports and serial ports in one list | pending | — |
 | M5 | TCP/UDP tool | The user can start a listener or client with one click and send messages | pending | — |
@@ -96,4 +96,4 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 | No interest from other users | Medium | Low | The primary value is the owner's own use and the ferrobridge findings |
 
 ---
-*Status: M0 and M1 complete (2026-12-08). Implementation planning continues via `/ecc:plan docs/prd/commdeck.prd.md`, which picks the next `pending` milestone (M2).*
+*Status: M0, M1 and M2 complete (2026-12-09). Implementation planning continues via `/ecc:plan docs/prd/commdeck.prd.md`, which picks the next `pending` milestone (M3).*
