@@ -1,15 +1,108 @@
-//! The application state and its top-level view.
+//! The application state and its top-level view: the module list and the active module.
 
-/// The CommDeck application.
-#[derive(Debug, Default)]
-pub struct CommDeckApp {}
+use crate::terminal::SerialTerminal;
+
+/// A module of the application.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Module {
+    /// The serial terminal (M3).
+    SerialTerminal,
+    /// Connections and ports (M4).
+    Connections,
+    /// The TCP/UDP tool (M5).
+    TcpUdp,
+    /// Serial ↔ TCP bridges (M7).
+    Bridges,
+}
+
+impl Module {
+    /// Every module, in the order the side panel lists them.
+    pub const ALL: [Module; 4] = [
+        Module::SerialTerminal,
+        Module::Connections,
+        Module::TcpUdp,
+        Module::Bridges,
+    ];
+
+    /// The name shown in the side panel.
+    pub fn name(self) -> &'static str {
+        match self {
+            Module::SerialTerminal => "Serial terminal",
+            Module::Connections => "Connections",
+            Module::TcpUdp => "TCP/UDP",
+            Module::Bridges => "Bridges",
+        }
+    }
+
+    /// The milestone a module that is not available yet comes in.
+    pub fn coming_in(self) -> Option<&'static str> {
+        match self {
+            Module::SerialTerminal => None,
+            Module::Connections => Some("M4"),
+            Module::TcpUdp => Some("M5"),
+            Module::Bridges => Some("M7"),
+        }
+    }
+}
+
+/// The CommDeck application. Dropping it closes every endpoint and joins its thread.
+#[derive(Debug)]
+pub struct CommDeckApp {
+    /// The module shown.
+    pub module: Module,
+    /// The serial terminal.
+    pub serial: SerialTerminal,
+}
+
+impl Default for CommDeckApp {
+    fn default() -> Self {
+        Self {
+            module: Module::SerialTerminal,
+            serial: SerialTerminal::default(),
+        }
+    }
+}
 
 impl CommDeckApp {
+    /// The application as it starts: the serial ports are listed once.
+    pub fn new() -> Self {
+        let mut app = Self::default();
+        app.serial.form.refresh_ports();
+        app
+    }
+
     /// Draws the whole application into `ui`.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
-        ui.vertical_centered(|ui| {
-            ui.heading("CommDeck");
-            ui.label(concat!("v", env!("CARGO_PKG_VERSION")));
+        egui::Panel::left("modules")
+            .resizable(false)
+            .exact_size(170.0)
+            .show(ui, |ui| {
+                ui.add_space(8.0);
+                ui.vertical_centered(|ui| {
+                    ui.heading("CommDeck");
+                    ui.label(concat!("v", env!("CARGO_PKG_VERSION")));
+                });
+                ui.separator();
+                for module in Module::ALL {
+                    let enabled = module.coming_in().is_none();
+                    let response = ui.add_enabled(
+                        enabled,
+                        egui::Button::selectable(self.module == module, module.name()),
+                    );
+                    let response = match module.coming_in() {
+                        Some(milestone) => {
+                            response.on_disabled_hover_text(format!("Comes in {milestone}"))
+                        }
+                        None => response,
+                    };
+                    if response.clicked() {
+                        self.module = module;
+                    }
+                }
+            });
+        egui::CentralPanel::default().show(ui, |ui| match self.module {
+            Module::SerialTerminal => self.serial.ui(ui),
+            Module::Connections | Module::TcpUdp | Module::Bridges => {}
         });
     }
 }
@@ -23,9 +116,10 @@ impl eframe::App for CommDeckApp {
 #[cfg(test)]
 mod tests {
     use egui_kittest::Harness;
-    use egui_kittest::kittest::Queryable;
+    use egui_kittest::kittest::{NodeT, Queryable};
 
     use super::CommDeckApp;
+    use crate::serial_form::PATH_REQUIRED;
 
     #[test]
     fn shows_the_product_name_and_version() {
@@ -34,5 +128,43 @@ mod tests {
 
         harness.get_by_label("CommDeck");
         harness.get_by_label(concat!("v", env!("CARGO_PKG_VERSION")));
+    }
+
+    #[test]
+    fn lists_the_modules_with_the_later_ones_disabled() {
+        let mut app = CommDeckApp::default();
+        let harness = Harness::new_ui(|ui| app.ui(ui));
+
+        assert!(
+            !harness
+                .get_by_label("Serial terminal")
+                .accesskit_node()
+                .is_disabled()
+        );
+        for later in ["Connections", "TCP/UDP", "Bridges"] {
+            assert!(
+                harness.get_by_label(later).accesskit_node().is_disabled(),
+                "{later}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_empty_path_shows_the_error_and_disables_open() {
+        let mut app = CommDeckApp::default();
+        let harness = Harness::new_ui(|ui| app.ui(ui));
+
+        harness.get_by_label(PATH_REQUIRED);
+        assert!(harness.get_by_label("Open").accesskit_node().is_disabled());
+    }
+
+    #[test]
+    fn a_path_enables_open() {
+        let mut app = CommDeckApp::default();
+        app.serial.form.path = "/dev/null-port".to_owned();
+        let harness = Harness::new_ui(|ui| app.ui(ui));
+
+        assert!(harness.query_by_label(PATH_REQUIRED).is_none());
+        assert!(!harness.get_by_label("Open").accesskit_node().is_disabled());
     }
 }

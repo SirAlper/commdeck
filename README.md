@@ -4,7 +4,7 @@ A desktop communications manager for embedded and IoT work: a serial terminal, a
 
 CommDeck is also a field trial of [ferrobridge](https://crates.io/crates/ferrobridge) 0.3: its serial and MQTT drivers are C++ libraries ([wjwwood/serial](https://github.com/wjwwood/serial), [Eclipse Paho MQTT C++](https://github.com/eclipse-paho/paho.mqtt.cpp)) bound with ferrobridge from crates.io, and every point of friction is logged in [`docs/ferrobridge-feedback.md`](docs/ferrobridge-feedback.md).
 
-**Status: pre-release.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the application opens an empty window, and the serial crate (`crates/commdeck-serial`) talks to ports through wjwwood/serial or the `serialport` crate. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
+**Status: pre-release.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the serial terminal works (M3): open a port, send text or hex, see what arrives as text or a hex dump, and save the log. Ports are reached through wjwwood/serial (bound with ferrobridge) or, optionally, the `serialport` crate. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
 
 ## Building
 
@@ -23,6 +23,17 @@ sudo apt-get install libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev lib
 ```
 
 Building the serial crate also needs a C++17 compiler (Xcode command line tools, or `g++`). libclang is only needed to regenerate the committed bindings (`scripts/regen-serial.sh`).
+
+## Trying the serial terminal without a device
+
+```bash
+socat -d -d pty,raw,echo=0,link=/tmp/commdeck-a pty,raw,echo=0,link=/tmp/commdeck-b &
+cargo run -p commdeck            # open /tmp/commdeck-a in the window
+cat /tmp/commdeck-b              # what the window sends
+echo hello > /tmp/commdeck-b     # shows in the window
+```
+
+`cargo run -p commdeck --features serialport` adds a backend picker with the pure Rust `serialport` crate. `RUST_LOG=debug` makes the log on stderr more verbose.
 
 ## Development
 

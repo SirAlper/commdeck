@@ -9,10 +9,12 @@ compile_error!("commdeck-serial needs a backend: enable the `fb` or the `serialp
 
 mod backend;
 mod config;
+mod driver;
 mod error;
 mod port;
 
 pub use config::{DataBits, FlowControl, Parity, SerialConfig, StopBits};
+pub use driver::{SerialDriver, SerialSpec};
 pub use error::{ErrorKind, Result, SerialError};
 pub use port::{Backend, PortDescription, SerialPort, list_ports, list_ports_with};
 
