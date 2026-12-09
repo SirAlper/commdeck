@@ -1,0 +1,11 @@
+[package]
+name = "commdeck-core"
+description = "The UI-free core of CommDeck: endpoint specs, drivers, bridges and profiles."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true

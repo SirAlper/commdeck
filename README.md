@@ -1,0 +1,42 @@
+# CommDeck
+
+A desktop communications manager for embedded and IoT work: a serial terminal, a TCP/UDP tool, a list of local connections and ports, and serial ↔ TCP bridges saved as profiles. MQTT comes in v0.2. Written in Rust with [egui](https://github.com/emilk/egui), for macOS and Linux.
+
+CommDeck is also a field trial of [ferrobridge](https://crates.io/crates/ferrobridge) 0.3: its serial and MQTT drivers are C++ libraries ([wjwwood/serial](https://github.com/wjwwood/serial), [Eclipse Paho MQTT C++](https://github.com/eclipse-paho/paho.mqtt.cpp)) bound with ferrobridge from crates.io, and every point of friction is logged in [`docs/ferrobridge-feedback.md`](docs/ferrobridge-feedback.md).
+
+**Status: pre-release.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the application opens an empty window. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
+
+## Building
+
+Rust 1.95 or newer.
+
+```bash
+git clone --recurse-submodules https://github.com/SirAlper/commdeck
+cd commdeck
+cargo run -p commdeck
+```
+
+On Linux (Debian/Ubuntu), eframe needs:
+
+```bash
+sudo apt-get install libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
+```
+
+From Milestone 2 on, building the serial driver also needs a C++17 compiler; libclang is only needed to regenerate the committed bindings.
+
+## Development
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo deny check
+```
+
+ferrobridge findings are filed upstream with [`docs/ferrobridge-issue-template.md`](docs/ferrobridge-issue-template.md).
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option. Vendored C++ libraries keep their own licenses ([ADR-0005](docs/adr/0005-licenses-and-vendoring.md)).
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this project by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
