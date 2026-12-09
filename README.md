@@ -4,7 +4,7 @@ A desktop communications manager for embedded and IoT work: a serial terminal, a
 
 CommDeck is also a field trial of [ferrobridge](https://crates.io/crates/ferrobridge) 0.3: its serial and MQTT drivers are C++ libraries ([wjwwood/serial](https://github.com/wjwwood/serial), [Eclipse Paho MQTT C++](https://github.com/eclipse-paho/paho.mqtt.cpp)) bound with ferrobridge from crates.io, and every point of friction is logged in [`docs/ferrobridge-feedback.md`](docs/ferrobridge-feedback.md).
 
-**Status: pre-release.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the serial terminal works (M3): open a port, send text or hex, see what arrives as text or a hex dump, and save the log. Ports are reached through wjwwood/serial (bound with ferrobridge) or, optionally, the `serialport` crate. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
+**Status: pre-release.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the serial terminal works (M3): open a port, send text or hex, see what arrives as text or a hex dump, and save the log; the connections panel lists the machine's TCP/UDP sockets with their processes and the serial ports (M4). Ports are reached through wjwwood/serial (bound with ferrobridge) or, optionally, the `serialport` crate. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
 
 ## Building
 

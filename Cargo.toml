@@ -13,6 +13,7 @@ repository = "https://github.com/SirAlper/commdeck"
 [workspace.dependencies]
 bytes = "1.12.2"
 commdeck-core = { path = "crates/commdeck-core", version = "0.0.0" }
+commdeck-netinfo = { path = "crates/commdeck-netinfo", version = "0.0.0" }
 commdeck-serial = { path = "crates/commdeck-serial", version = "0.0.0", default-features = false }
 crossbeam-channel = "0.5.17"
 jiff = "1.1.0"

@@ -10,6 +10,8 @@ repository.workspace = true
 [dependencies]
 bytes.workspace = true
 commdeck-core.workspace = true
+commdeck-netinfo.workspace = true
+crossbeam-channel.workspace = true
 commdeck-serial.workspace = true
 eframe.workspace = true
 egui.workspace = true

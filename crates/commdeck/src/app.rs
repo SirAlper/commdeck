@@ -1,6 +1,7 @@
 //! The application state and its top-level view: the module list and the active module.
 
-use crate::terminal::SerialTerminal;
+use crate::connections::ConnectionsView;
+use crate::terminal::{ConnectionState, SerialTerminal};
 
 /// A module of the application.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,7 +39,7 @@ impl Module {
     pub fn coming_in(self) -> Option<&'static str> {
         match self {
             Module::SerialTerminal => None,
-            Module::Connections => Some("M4"),
+            Module::Connections => None,
             Module::TcpUdp => Some("M5"),
             Module::Bridges => Some("M7"),
         }
@@ -52,6 +53,8 @@ pub struct CommDeckApp {
     pub module: Module,
     /// The serial terminal.
     pub serial: SerialTerminal,
+    /// The connections panel.
+    pub connections: ConnectionsView,
 }
 
 impl Default for CommDeckApp {
@@ -59,6 +62,7 @@ impl Default for CommDeckApp {
         Self {
             module: Module::SerialTerminal,
             serial: SerialTerminal::default(),
+            connections: ConnectionsView::default(),
         }
     }
 }
@@ -102,7 +106,14 @@ impl CommDeckApp {
             });
         egui::CentralPanel::default().show(ui, |ui| match self.module {
             Module::SerialTerminal => self.serial.ui(ui),
-            Module::Connections | Module::TcpUdp | Module::Bridges => {}
+            Module::Connections => {
+                let terminal_free = self.serial.state() == ConnectionState::Closed;
+                if let Some(path) = self.connections.ui(ui, terminal_free) {
+                    self.serial.form.path = path;
+                    self.module = Module::SerialTerminal;
+                }
+            }
+            Module::TcpUdp | Module::Bridges => {}
         });
     }
 }
@@ -141,12 +152,44 @@ mod tests {
                 .accesskit_node()
                 .is_disabled()
         );
-        for later in ["Connections", "TCP/UDP", "Bridges"] {
+        assert!(
+            !harness
+                .get_by_label("Connections")
+                .accesskit_node()
+                .is_disabled()
+        );
+        for later in ["TCP/UDP", "Bridges"] {
             assert!(
                 harness.get_by_label(later).accesskit_node().is_disabled(),
                 "{later}"
             );
         }
+    }
+
+    #[test]
+    fn open_in_terminal_fills_the_form_and_switches_module() {
+        use crate::connections::Snapshot;
+
+        let mut app = CommDeckApp {
+            module: super::Module::Connections,
+            ..CommDeckApp::default()
+        };
+        app.connections.set_snapshot(Snapshot {
+            sockets: Ok(Vec::new()),
+            ports: Ok(vec![commdeck_serial::PortDescription {
+                path: "/dev/ttyACM0".to_owned(),
+                description: String::new(),
+                hardware_id: String::new(),
+            }]),
+            taken_at: None,
+        });
+        let mut harness = Harness::new_ui_state(|ui, app: &mut CommDeckApp| app.ui(ui), app);
+        harness
+            .get_by_label("Open /dev/ttyACM0 in terminal")
+            .click();
+        harness.run();
+        assert_eq!(harness.state().module, super::Module::SerialTerminal);
+        assert_eq!(harness.state().serial.form.path, "/dev/ttyACM0");
     }
 
     #[test]
