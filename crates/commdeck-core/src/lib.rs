@@ -8,6 +8,7 @@
 
 mod driver;
 mod frame;
+pub mod net;
 mod runtime;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;

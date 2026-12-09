@@ -153,11 +153,12 @@ fn frame_time_with_a_full_log() {
             wall: jiff::Timestamp::now(),
             direction,
             data,
+            peer: None,
         });
     }
     let mut harness = Harness::new_ui_state(|ui, app: &mut CommDeckApp| app.ui(ui), app);
     for rendering in [Rendering::Text, Rendering::Hex] {
-        harness.state_mut().serial.rendering = rendering;
+        harness.state_mut().serial.view.rendering = rendering;
         harness.step();
         let start = Instant::now();
         for _ in 0..20 {

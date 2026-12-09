@@ -47,6 +47,12 @@ pub enum Event {
 pub enum Status {
     /// The user did not keep up: this many of the oldest events were dropped.
     Dropped(u64),
+    /// A network endpoint is bound to this local address (the real port when 0 was asked).
+    Bound(std::net::SocketAddr),
+    /// A peer connected (a TCP server's client).
+    PeerConnected(std::net::SocketAddr),
+    /// A peer disconnected.
+    PeerDisconnected(std::net::SocketAddr),
 }
 
 /// What kind of failure an [`EndpointError`] is.

@@ -2,6 +2,7 @@
 
 use std::collections::VecDeque;
 use std::io::{self, Write};
+use std::net::SocketAddr;
 
 use bytes::Bytes;
 
@@ -23,6 +24,8 @@ pub struct Entry {
     pub direction: Direction,
     /// The bytes.
     pub data: Bytes,
+    /// For network endpoints: who sent it or who it went to.
+    pub peer: Option<SocketAddr>,
 }
 
 /// How entries are written as text.
@@ -105,7 +108,10 @@ impl TerminalLog {
                 Rendering::Text => visible_text(&entry.data),
                 Rendering::Hex => crate::hex::format(&entry.data),
             };
-            writeln!(out, "{time} {direction} {data}")?;
+            match entry.peer {
+                Some(peer) => writeln!(out, "{time} {direction} {peer} {data}")?,
+                None => writeln!(out, "{time} {direction} {data}")?,
+            }
         }
         Ok(())
     }
@@ -147,6 +153,7 @@ mod tests {
             wall: jiff::Timestamp::UNIX_EPOCH,
             direction,
             data: Bytes::copy_from_slice(data),
+            peer: None,
         }
     }
 

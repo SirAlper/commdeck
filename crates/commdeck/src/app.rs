@@ -1,6 +1,7 @@
 //! The application state and its top-level view: the module list and the active module.
 
 use crate::connections::ConnectionsView;
+use crate::net_tool::NetTool;
 use crate::terminal::{ConnectionState, SerialTerminal};
 
 /// A module of the application.
@@ -40,7 +41,7 @@ impl Module {
         match self {
             Module::SerialTerminal => None,
             Module::Connections => None,
-            Module::TcpUdp => Some("M5"),
+            Module::TcpUdp => None,
             Module::Bridges => Some("M7"),
         }
     }
@@ -55,6 +56,8 @@ pub struct CommDeckApp {
     pub serial: SerialTerminal,
     /// The connections panel.
     pub connections: ConnectionsView,
+    /// The TCP/UDP tool.
+    pub net: NetTool,
 }
 
 impl Default for CommDeckApp {
@@ -63,6 +66,7 @@ impl Default for CommDeckApp {
             module: Module::SerialTerminal,
             serial: SerialTerminal::default(),
             connections: ConnectionsView::default(),
+            net: NetTool::default(),
         }
     }
 }
@@ -113,7 +117,8 @@ impl CommDeckApp {
                     self.module = Module::SerialTerminal;
                 }
             }
-            Module::TcpUdp | Module::Bridges => {}
+            Module::TcpUdp => self.net.ui(ui),
+            Module::Bridges => {}
         });
     }
 }
@@ -142,7 +147,7 @@ mod tests {
     }
 
     #[test]
-    fn lists_the_modules_with_the_later_ones_disabled() {
+    fn lists_the_modules_with_bridges_still_disabled() {
         let mut app = CommDeckApp::default();
         let harness = Harness::new_ui(|ui| app.ui(ui));
 
@@ -158,12 +163,18 @@ mod tests {
                 .accesskit_node()
                 .is_disabled()
         );
-        for later in ["TCP/UDP", "Bridges"] {
-            assert!(
-                harness.get_by_label(later).accesskit_node().is_disabled(),
-                "{later}"
-            );
-        }
+        assert!(
+            !harness
+                .get_by_label("TCP/UDP")
+                .accesskit_node()
+                .is_disabled()
+        );
+        assert!(
+            harness
+                .get_by_label("Bridges")
+                .accesskit_node()
+                .is_disabled()
+        );
     }
 
     #[test]

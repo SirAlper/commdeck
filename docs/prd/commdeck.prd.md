@@ -72,7 +72,7 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 | M2 | Serial binding | A safe Rust serial API round-trips bytes on a virtual port pair | complete | [`docs/plans/m2-serial-binding.md`](../plans/m2-serial-binding.md) |
 | M3 | Serial terminal | The user can talk to a serial device from a window | complete | [`docs/plans/m3-serial-terminal.md`](../plans/m3-serial-terminal.md) |
 | M4 | Connections panel | The user sees local connections, ports and serial ports in one list | complete | [`docs/plans/m4-connections-panel.md`](../plans/m4-connections-panel.md) |
-| M5 | TCP/UDP tool | The user can start a listener or client with one click and send messages | pending | — |
+| M5 | TCP/UDP tool | The user can start a listener or client with one click and send messages | complete | [`docs/plans/m5-tcp-udp-tool.md`](../plans/m5-tcp-udp-tool.md) |
 | M7 | Serial ↔ TCP bridge and profiles | The user can save a bridge that exposes a device on the network and set it up again with one click (without the MQTT ↔ serial bridge) | pending | — |
 | M8 | v0.1 release | A downloadable release for macOS and Linux; the ferrobridge findings are filed as issues | pending | — |
 | M6 | MQTT (v0.2) | The user can connect to a broker, subscribe and publish; the MQTT ↔ serial bridge | pending | — |
@@ -96,4 +96,4 @@ The M0 measurement also covers the MQTT library (for the findings), but the MQTT
 | No interest from other users | Medium | Low | The primary value is the owner's own use and the ferrobridge findings |
 
 ---
-*Status: M0–M4 complete (2026-12-09). Implementation planning continues via `/ecc:plan docs/prd/commdeck.prd.md`, which picks the next `pending` milestone (M5).*
+*Status: M0–M5 complete (2026-12-09). Implementation planning continues via `/ecc:plan docs/prd/commdeck.prd.md`, which picks the next `pending` milestone (M7).*
