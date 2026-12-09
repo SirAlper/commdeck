@@ -10,3 +10,4 @@ The record of architecture decisions. For a new ADR, copy `template.md` and incr
 | [0004](0004-profiles-and-safe-bind-address.md) | Profiles as versioned TOML, unknown fields refused, loopback bind by default | proposed | 2026-12-09 |
 | [0005](0005-licenses-and-vendoring.md) | Licenses and vendored C++ sources | accepted | 2026-12-08 |
 | [0006](0006-socket-snapshot-without-new-dependencies.md) | Read the socket table from /proc and lsof, without a new crate | proposed | 2026-12-09 |
+| [0007](0007-mqtt-in-frames-and-bridges.md) | MQTT in frames, controls and bridge profiles | proposed | 2026-12-09 |

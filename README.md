@@ -1,10 +1,10 @@
 # CommDeck
 
-A desktop communications manager for embedded and IoT work: a serial terminal, a TCP/UDP tool, a list of local connections and ports, and serial ↔ TCP bridges saved as profiles. MQTT comes in v0.2. Written in Rust with [egui](https://github.com/emilk/egui), for macOS and Linux.
+A desktop communications manager for embedded and IoT work: a serial terminal, a TCP/UDP tool, a list of local connections and ports, an MQTT client, and serial ↔ TCP or serial ↔ MQTT bridges saved as profiles. Written in Rust with [egui](https://github.com/emilk/egui), for macOS and Linux.
 
 CommDeck is also a field trial of [ferrobridge](https://crates.io/crates/ferrobridge) 0.3: its serial and MQTT drivers are C++ libraries ([wjwwood/serial](https://github.com/wjwwood/serial), [Eclipse Paho MQTT C++](https://github.com/eclipse-paho/paho.mqtt.cpp)) bound with ferrobridge from crates.io, and every point of friction is logged in [`docs/ferrobridge-feedback.md`](docs/ferrobridge-feedback.md).
 
-**Status: v0.1 release candidate (serial, TCP, UDP); MQTT comes in v0.2.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the serial terminal works (M3): open a port, send text or hex, see what arrives as text or a hex dump, and save the log; the connections panel lists the machine's TCP/UDP sockets with their processes and the serial ports (M4); the TCP/UDP tool starts a TCP server, a TCP client or a UDP socket with one click (M5); bridges expose a serial port as a TCP server, like `ser2net`, and are saved in TOML profiles (M7). Ports are reached through wjwwood/serial (bound with ferrobridge) or, optionally, the `serialport` crate. Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
+**Status: v0.1 release candidate (serial, TCP, UDP); MQTT (v0.2) is on the main line, not yet released.** The measurement milestone is done ([M0 report](docs/plans/m0-measurement.md)); the serial terminal works (M3): open a port, send text or hex, see what arrives as text or a hex dump, and save the log; the connections panel lists the machine's TCP/UDP sockets with their processes and the serial ports (M4); the TCP/UDP tool starts a TCP server, a TCP client or a UDP socket with one click (M5); bridges expose a serial port as a TCP server, like `ser2net`, and are saved in TOML profiles (M7); the MQTT module connects to a broker, subscribes, publishes with a QoS and retain flag, and bridges join a serial port to MQTT topics (M6). Ports are reached through wjwwood/serial (bound with ferrobridge) or, optionally, the `serialport` crate; MQTT through Eclipse Paho MQTT C++ (bound with ferrobridge). Plans: [`docs/plans/`](docs/plans/), requirements: [`docs/prd/commdeck.prd.md`](docs/prd/commdeck.prd.md), decisions: [`docs/adr/`](docs/adr/README.md).
 
 ## Install
 
@@ -31,7 +31,7 @@ On Linux (Debian/Ubuntu), eframe needs:
 sudo apt-get install libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
 ```
 
-Building the serial crate also needs a C++17 compiler (Xcode command line tools, or `g++`). libclang is only needed to regenerate the committed bindings (`scripts/regen-serial.sh`).
+The serial and MQTT crates compile their vendored C and C++ sources, so a C++17 compiler is needed (Xcode command line tools, or `g++`); in an existing clone, `git submodule update --init --recursive` fetches them. libclang is only needed to regenerate the committed bindings (`scripts/regen-serial.sh`, `scripts/regen-mqtt.sh`).
 
 ## Trying the serial terminal without a device
 
@@ -44,12 +44,23 @@ echo hello > /tmp/commdeck-b     # shows in the window
 
 `cargo run -p commdeck --features serialport` adds a backend picker with the pure Rust `serialport` crate. `RUST_LOG=debug` makes the log on stderr more verbose.
 
+## Trying MQTT with a local broker
+
+```bash
+mosquitto -p 1883 &                      # Homebrew puts it in $(brew --prefix)/sbin
+cargo run -p commdeck                    # MQTT module: connect to 127.0.0.1:1883, subscribe to demo/#
+mosquitto_pub -t demo/hello -m hi        # shows in the window
+mosquitto_sub -t 'demo/#' -v             # what the window publishes
+```
+
+Bridges saved in a profile connect anonymously: a broker that needs a user name and password works in the MQTT module, where they are typed for the session and never saved ([ADR-0007](docs/adr/0007-mqtt-in-frames-and-bridges.md)).
+
 ## Development
 
 ```bash
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --all-features   # the serial tests need socat (brew/apt install socat)
+cargo test --workspace --all-features   # the serial tests need socat, the MQTT tests mosquitto (brew/apt)
 cargo deny check
 ```
 

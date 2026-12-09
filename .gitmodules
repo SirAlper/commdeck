@@ -1,3 +1,6 @@
 [submodule "vendor/serial"]
 	path = crates/commdeck-serial/vendor/serial
 	url = https://github.com/wjwwood/serial
+[submodule "crates/commdeck-mqtt/vendor/paho.mqtt.cpp"]
+	path = crates/commdeck-mqtt/vendor/paho.mqtt.cpp
+	url = https://github.com/eclipse-paho/paho.mqtt.cpp

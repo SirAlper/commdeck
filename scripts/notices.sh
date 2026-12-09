@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes THIRD_PARTY_NOTICES to the path given (ADR-0005). Part 1 is the hand-kept list in
 # packaging/notices-vendored.txt followed by the license texts it names, read from their sources
-# (the serial submodule, the epaint_default_fonts crate). Part 2 is cargo-about's listing of the
+# (the serial and Paho submodules, the epaint_default_fonts crate). Part 2 is cargo-about's listing of the
 # Rust crates in the release (default features), using about.toml and about.hbs.
 set -euo pipefail
 out="${1:?usage: scripts/notices.sh <output file>}"
@@ -28,6 +28,11 @@ trap 'rm -f "$tmp"' EXIT
 {
   cat packaging/notices-vendored.txt
   section "wjwwood/serial: LICENSE" crates/commdeck-serial/vendor/serial/LICENSE
+  paho=crates/commdeck-mqtt/vendor/paho.mqtt.cpp
+  section "Eclipse Paho MQTT C++: edl-v10" "$paho/edl-v10"
+  section "Eclipse Paho MQTT C++: NOTICE" "$paho/NOTICE"
+  section "Eclipse Paho MQTT C: edl-v10" "$paho/externals/paho.mqtt.c/edl-v10"
+  section "Eclipse Paho MQTT C: NOTICE" "$paho/externals/paho.mqtt.c/NOTICE"
   for f in Hack-Regular.txt OFL.txt UFL.txt emoji-icon-font-mit-license.txt egui-icons.txt; do
     section "epaint_default_fonts: fonts/$f" "$fonts_dir/$f"
   done

@@ -16,7 +16,7 @@ mod runtime;
 pub mod testkit;
 
 pub use driver::{Command, Control, Driver, EndpointError, EndpointErrorKind, Event, Status};
-pub use frame::{Frame, Stamped};
+pub use frame::{Frame, MqttMeta, Qos, Stamped};
 pub use runtime::{
     EVENT_CAPACITY, EndpointHandle, POLL_BUDGET, Waker, live_endpoint_threads, spawn,
     spawn_with_capacity,

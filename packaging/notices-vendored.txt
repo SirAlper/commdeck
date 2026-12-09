@@ -14,6 +14,10 @@ Part 1: vendored C++ and bundled fonts
 
 * wjwwood/serial (https://github.com/wjwwood/serial), compiled into the binary
   through crates/commdeck-serial/vendor/serial. MIT License.
+* Eclipse Paho MQTT C++ (https://github.com/eclipse-paho/paho.mqtt.cpp) and Eclipse Paho MQTT C
+  (https://github.com/eclipse-paho/paho.mqtt.c), compiled into the binary through
+  crates/commdeck-mqtt/vendor/paho.mqtt.cpp. Dual-licensed EPL-2.0 OR EDL-1.0; CommDeck takes
+  them under the Eclipse Distribution License 1.0, a BSD-3-Clause license (ADR-0005).
 * The default egui fonts (crate epaint_default_fonts), embedded in the binary:
   - Hack Regular: MIT License (Hack); Bitstream Vera License; DejaVu changes in the public domain.
   - Noto Emoji Regular: SIL Open Font License 1.1.

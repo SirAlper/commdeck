@@ -1,6 +1,6 @@
 [package]
 name = "commdeck"
-description = "A desktop communications manager: serial terminal, TCP/UDP tool, connections list and serial-TCP bridges."
+description = "A desktop communications manager: serial terminal, TCP/UDP tool, MQTT client, connections list and serial bridges to TCP and MQTT."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 bytes.workspace = true
 commdeck-core.workspace = true
+commdeck-mqtt.workspace = true
 commdeck-netinfo.workspace = true
 crossbeam-channel.workspace = true
 commdeck-serial.workspace = true

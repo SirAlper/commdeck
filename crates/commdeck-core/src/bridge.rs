@@ -1,7 +1,7 @@
 //! Bridges: two endpoints joined on a thread of their own (ADR-0001).
 //!
-//! What side A receives goes to side B without a peer (a TCP server sends it to every
-//! client), and what B receives goes to A. If either side closes, the bridge stops and
+//! What side A receives goes to side B without a peer or topic (a TCP server sends it to every
+//! client, an MQTT endpoint to its publish topic), and what B receives goes to A. If either side closes, the bridge stops and
 //! closes the other. A TCP client leaving does not close the serial side.
 
 use std::net::SocketAddr;
@@ -28,7 +28,8 @@ pub struct BridgeStats {
     pub a_to_b: u64,
     /// Bytes B received that A sent on.
     pub b_to_a: u64,
-    /// Bytes A received while B had no peer to send them to (a server without clients).
+    /// Bytes A received while B could not take them: B not open yet, or a server without
+    /// clients.
     pub discarded: u64,
     /// B's local address, once bound.
     pub b_bound: Option<SocketAddr>,
@@ -39,6 +40,12 @@ pub struct BridgeStats {
 }
 
 impl BridgeStats {
+    /// Whether data from A has nowhere to go: B is not open yet, or B is a server (it reported
+    /// a bound address) with no peer connected. An endpoint without peers (MQTT) always takes it.
+    fn b_cannot_take_data(&self) -> bool {
+        !self.b_open || (self.b_bound.is_some() && self.b_peers.is_empty())
+    }
+
     fn error(&mut self, side: &str, message: &str) {
         if self.errors.len() == KEPT_ERRORS {
             self.errors.remove(0);
@@ -181,7 +188,7 @@ fn handle(
             Side::B => stats.b_open = true,
         },
         Event::Rx(chunk) => {
-            if side == Side::A && stats.b_peers.is_empty() {
+            if side == Side::A && stats.b_cannot_take_data() {
                 stats.discarded += chunk.value.data.len() as u64;
             } else if let Err(error) = other.send(Command::Send(Frame::new(chunk.value.data))) {
                 stats.error(name, &error.message);
@@ -307,6 +314,35 @@ mod tests {
             (s.discarded == 4).then_some(s)
         });
         assert!(stats.errors.is_empty(), "{:?}", stats.errors);
+    }
+
+    #[test]
+    fn an_endpoint_without_peers_gets_data_once_open() {
+        // Like MQTT: B reports no bound address and no peers, and still takes A's data.
+        let gate = Arc::new(AtomicBool::new(false));
+        let device = MockSpec {
+            reads: [b"to the topic".to_vec()].into(),
+            gate: Some(Arc::clone(&gate)),
+            ..MockSpec::default()
+        };
+        let sink = MockSpec::default();
+        let sent = Arc::clone(&sink.sent);
+        let bridge =
+            spawn_bridge::<MockDriver, MockDriver>(device, sink, ["mock", "sink"], Arc::new(|| {}));
+        until("both sides open", || {
+            let s = bridge.stats();
+            (s.a_open && s.b_open).then_some(())
+        });
+        gate.store(true, Ordering::SeqCst);
+        let stats = until("the forward", || {
+            let s = bridge.stats();
+            (s.a_to_b == 12).then_some(s)
+        });
+        assert_eq!(stats.discarded, 0);
+        assert_eq!(
+            *sent.lock().unwrap_or_else(PoisonError::into_inner),
+            vec![b"to the topic".to_vec()]
+        );
     }
 
     #[test]

@@ -4,6 +4,14 @@ All notable changes to CommDeck are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- **MQTT client** (v0.2): connect to a broker (host, port, client id, optional user name and password), subscribe and unsubscribe with a QoS while connected, publish text or hex with a QoS and retain flag, and filter the received messages by topic. Built on [Eclipse Paho MQTT C++](https://github.com/eclipse-paho/paho.mqtt.cpp), bound with ferrobridge 0.3.
+- **Serial ↔ MQTT bridges**: lines from a serial port are published to a topic, and messages on another topic are written to the port; saved in profiles next to the TCP bridges.
+
+### Changed
+- Profiles with an MQTT bridge are written as `version = 2`; profiles without one stay `version = 1`, so v0.1 still reads them. v0.1 refuses a `version = 2` file with a message.
+- Building from source compiles Paho C and C++ from a submodule: clone with `--recurse-submodules`, or run `git submodule update --init --recursive`.
+
 ## [0.1.0] - unreleased
 
 The first release: serial, TCP and UDP work on macOS and Linux. MQTT comes in v0.2.

@@ -35,9 +35,10 @@ CommDeck uses [ferrobridge](https://crates.io/crates/ferrobridge-cli) 0.3 from c
 | FB-020 | 2026-12-08 | Paho | The README's "Known limits" leave out the reasons that block most of Paho: classes taken by value (32 items after following the advice), rvalue references (13), `std::shared_ptr`/`std::variant`/`std::function`/`std::chrono` (21), member function templates with `std::chrono` (10). A user reads the limits only from the warnings | 🔵 | — | |
 | FB-021 | 2026-12-09 | serial | `Build::committed(dir)` does not put `dir` on the include path, so cxx's generated `bridge.rs.cc` fails with "'shim.h' file not found" until `include_dir(dir)` is added as well. The doc comment speaks only of the roots of `--include-as`/`--shim-include`, not of the committed directory itself. Met in M0 T0.4 and again in M2 | 🟡 | `.include_dir("src/generated")` next to `.committed("src/generated")` (`crates/commdeck-serial/build.rs`) | |
 | FB-022 | 2026-12-09 | serial | `ferrobridge::Error::Cpp` carries the C++ item and `what()`, not the exception's class. wjwwood/serial throws `IOException`, `PortNotOpenedException` and `SerialException`; Rust can tell them (and errno) apart only by parsing the text. CommDeck needs "port not found" vs. other I/O errors | 🟡 | Match the text wjwwood formats for `ENOENT` (`"IO Exception (2):"`, `crates/commdeck-serial/src/backend/fb.rs`) | |
+| FB-023 | 2026-12-09 | Paho | `ferrobridge-build` takes only C++ sources (`Build::file`: "a user C++ source"; everything goes through `cxx_build` with `-std=c++17`). Paho MQTT C++ sits on Paho C, so its 26 C files need a second `cc::Build` in `build.rs` with its own include paths and defines, kept in step with the C++ build by hand; the README's `build.rs` example has no C dependency | 🟡 | A `cc::Build` for Paho C next to `ferrobridge_build::Build` (`crates/commdeck-mqtt/build.rs`) | |
 
 ## v0.1 filing summary (M8, T8.3)
-Every finding is either to be filed, with a draft in [`ferrobridge-issues-v0.1.md`](ferrobridge-issues-v0.1.md), or not filed, with the reason. Every draft that has a header was run with ferrobridge-cli 0.3.0 on 2026-12-09 and shows its finding; the others (build, runtime and README findings) describe the setup (FB-004's `suggest` part and FB-008's double printing appear only on the full wjwwood/serial header; the drafts say so). None is 🔴; 19 drafts cover 21 findings. The owner files them and puts each link in the "Issue" column above; until then the column stays empty.
+Every finding is either to be filed, with a draft in [`ferrobridge-issues-v0.1.md`](ferrobridge-issues-v0.1.md), or not filed, with the reason. Every draft that has a header was run with ferrobridge-cli 0.3.0 on 2026-12-09 and shows its finding; the others (build, runtime and README findings) describe the setup (FB-004's `suggest` part and FB-008's double printing appear only on the full wjwwood/serial header; the drafts say so). None is 🔴; 19 drafts cover 21 findings. Draft 20 (FB-023) was added in M6, for v0.2. The owner files them and puts each link in the "Issue" column above; until then the column stays empty.
 
 | ID | Decision | Draft | Note |
 |---|---|---|---|
@@ -63,6 +64,7 @@ Every finding is either to be filed, with a draft in [`ferrobridge-issues-v0.1.m
 | FB-020 | to file (owner) | [18](ferrobridge-issues-v0.1.md) |  |
 | FB-021 | to file (owner) | [11](ferrobridge-issues-v0.1.md) |  |
 | FB-022 | to file (owner) | [12](ferrobridge-issues-v0.1.md) |  |
+| FB-023 | to file (owner) | [20](ferrobridge-issues-v0.1.md) | Found in M6 (v0.2), after the v0.1 summary |
 
 ## Summary numbers (from the M0 measurement)
 | Library | Bound without config / total | With annotations | Reachable from safe Rust (raw → annotated) | Annotation lines | Facade (functions / lines) |

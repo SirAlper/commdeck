@@ -14,6 +14,7 @@ repository = "https://github.com/SirAlper/commdeck"
 bytes = "1.12.2"
 commdeck-core = { path = "crates/commdeck-core", version = "0.1.0" }
 commdeck-netinfo = { path = "crates/commdeck-netinfo", version = "0.1.0" }
+commdeck-mqtt = { path = "crates/commdeck-mqtt", version = "0.1.0" }
 commdeck-serial = { path = "crates/commdeck-serial", version = "0.1.0", default-features = false }
 crossbeam-channel = "0.5.17"
 jiff = "1.1.0"
@@ -24,6 +25,8 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 # ferrobridge's runtime must have the minor version of the CLI that generated the committed code (ADR-0003).
 cxx = "1.0.205"
+# Compiles the vendored Paho C library in commdeck-mqtt's build script (Paho C++ goes through ferrobridge-build).
+cc = "1.13.0"
 eframe = "0.38.0"
 egui = "0.38.0"
 egui_kittest = "0.38.0"
