@@ -18,6 +18,8 @@ commdeck-serial = { path = "crates/commdeck-serial", version = "0.0.0", default-
 crossbeam-channel = "0.5.17"
 jiff = "1.1.0"
 rfd = "0.18.0"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.3"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 # ferrobridge's runtime must have the minor version of the CLI that generated the committed code (ADR-0003).

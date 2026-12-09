@@ -1,6 +1,7 @@
 //! Test helpers: a scripted in-memory driver.
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -19,6 +20,8 @@ pub struct MockSpec {
     pub panic_when_done: bool,
     /// Every frame sent is recorded here.
     pub sent: Arc<Mutex<Vec<Vec<u8>>>>,
+    /// If set, the reads only start once this is `true`.
+    pub gate: Option<Arc<AtomicBool>>,
 }
 
 /// A driver that plays a [`MockSpec`].
@@ -38,6 +41,15 @@ impl Driver for MockDriver {
     }
 
     fn poll(&mut self, budget: Duration, out: &mut Vec<Event>) -> Result<(), EndpointError> {
+        if self
+            .spec
+            .gate
+            .as_ref()
+            .is_some_and(|gate| !gate.load(Ordering::SeqCst))
+        {
+            std::thread::sleep(budget.min(Duration::from_millis(2)));
+            return Ok(());
+        }
         if let Some(data) = self.spec.reads.pop_front() {
             out.push(Event::Rx(Stamped::now(Frame::new(data))));
             return Ok(());

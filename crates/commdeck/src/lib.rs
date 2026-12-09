@@ -2,6 +2,7 @@
 //! it shows lives here so it can be tested with `egui_kittest` and driven from tests.
 
 pub mod app;
+pub mod bridges;
 pub mod connections;
 pub mod hex;
 pub mod log;

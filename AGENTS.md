@@ -6,7 +6,7 @@ Its main purpose is to try **ferrobridge 0.3 from crates.io** the way an outside
 
 Open source: `MIT OR Apache-2.0`.
 
-Status: **Milestone 7 (bridges and profiles) is next** (`docs/plans/`). M0–M5 are complete: ADR-0002 binds both C++ libraries with ferrobridge through small facades; the serial terminal works over both serial backends; the connections panel lists sockets and serial ports; the TCP/UDP tool runs a server, client or UDP socket.
+Status: **Milestone 8 (packaging, v0.1) is next** (`docs/plans/`). M0–M5 and M7 are complete (T7.3 waits for M6): ADR-0002 binds both C++ libraries with ferrobridge through small facades; the serial terminal works over both serial backends; the connections panel lists sockets and serial ports; the TCP/UDP tool runs a server, client or UDP socket; serial ↔ TCP bridges are saved in profiles (ADR-0004, proposed).
 
 ## Documents
 - Requirements (PRD): `docs/prd/commdeck.prd.md`. The planning command `/ecc:plan docs/prd/commdeck.prd.md` reads this file. The owner keeps a Turkish copy in personal notes; when one changes, both are updated together.
@@ -25,8 +25,8 @@ Status: **Milestone 7 (bridges and profiles) is next** (`docs/plans/`). M0–M5 
 - **No AI attribution anywhere:** no assistant or tool vendor is named in commits (messages, authors, trailers), pull requests, issues or tracked files. Assistant-specific instruction files and settings stay untracked (local excludes in `.git/info/exclude`); this file is the tracked source of the project instructions. A planning command that writes its plan elsewhere: move the plan to `docs/plans/`.
 
 ## Layout
-- `crates/commdeck-core`: the UI-free core (no egui, no C++, no async runtime): frames, events, the `Driver` trait and the endpoint runtime (one thread per endpoint, ADR-0001); `net`: TCP server/client and UDP drivers; `testkit` feature: `MockDriver`.
-- `crates/commdeck`: the eframe application, a library plus a thin `main.rs`: `app.rs` (module side panel), `connections.rs`, `net_tool.rs`, `serial_form.rs`, `terminal.rs`, `traffic.rs` (shared send box and traffic view), `hex.rs`, `log.rs`; `tests/terminal.rs` and `tests/net_tool.rs` drive the views end to end (pty pair, loopback). Features `fb` (default) and `serialport` pass through to `commdeck-serial`.
+- `crates/commdeck-core`: the UI-free core (no egui, no C++, no async runtime): frames, events, the `Driver` trait and the endpoint runtime (one thread per endpoint, ADR-0001); `net`: TCP server/client and UDP drivers; `bridge`: two endpoints joined on a thread; `profile`: versioned TOML profiles; `testkit` feature: `MockDriver`.
+- `crates/commdeck`: the eframe application, a library plus a thin `main.rs`: `app.rs` (module side panel), `bridges.rs`, `connections.rs`, `net_tool.rs`, `serial_form.rs`, `terminal.rs`, `traffic.rs` (shared send box and traffic view), `hex.rs`, `log.rs`; `tests/{terminal,net_tool,bridge}.rs` run end to end (pty pair, loopback). Features `fb` (default) and `serialport` pass through to `commdeck-serial`.
 - `crates/commdeck-serial`: serial ports behind one safe API, two backends: `fb` (default; wjwwood/serial bound with ferrobridge) and `serialport` (pure Rust). `vendor/serial/` is the submodule (never edited, ADR-0005), `cpp/` the facade, `ferrobridge.toml` the annotations (each cites `file:line`), `src/generated/` the committed bridge (ADR-0003; never edited, regenerate with `scripts/regen-serial.sh`), `tests/conformance.rs` the tests both backends must pass over a `socat` pty pair.
 - `crates/commdeck-netinfo`: the socket snapshot (Linux `/proc`, macOS `lsof`; ADR-0006), pure Rust, no `unsafe`.
 - Later: `commdeck-mqtt` (M6). Generated ferrobridge code lives only inside binding crates, in a private `mod generated` (ADR-0002).
