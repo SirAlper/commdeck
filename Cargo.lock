@@ -675,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "commdeck"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "commdeck-core",
@@ -693,7 +693,7 @@ dependencies = [
 
 [[package]]
 name = "commdeck-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "crossbeam-channel",
@@ -706,14 +706,14 @@ dependencies = [
 
 [[package]]
 name = "commdeck-netinfo"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "commdeck-serial"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "commdeck-core",
  "cxx",

@@ -36,6 +36,34 @@ CommDeck uses [ferrobridge](https://crates.io/crates/ferrobridge-cli) 0.3 from c
 | FB-021 | 2026-12-09 | serial | `Build::committed(dir)` does not put `dir` on the include path, so cxx's generated `bridge.rs.cc` fails with "'shim.h' file not found" until `include_dir(dir)` is added as well. The doc comment speaks only of the roots of `--include-as`/`--shim-include`, not of the committed directory itself. Met in M0 T0.4 and again in M2 | 🟡 | `.include_dir("src/generated")` next to `.committed("src/generated")` (`crates/commdeck-serial/build.rs`) | |
 | FB-022 | 2026-12-09 | serial | `ferrobridge::Error::Cpp` carries the C++ item and `what()`, not the exception's class. wjwwood/serial throws `IOException`, `PortNotOpenedException` and `SerialException`; Rust can tell them (and errno) apart only by parsing the text. CommDeck needs "port not found" vs. other I/O errors | 🟡 | Match the text wjwwood formats for `ENOENT` (`"IO Exception (2):"`, `crates/commdeck-serial/src/backend/fb.rs`) | |
 
+## v0.1 filing summary (M8, T8.3)
+Every finding is either to be filed, with a draft in [`ferrobridge-issues-v0.1.md`](ferrobridge-issues-v0.1.md), or not filed, with the reason. Every draft that has a header was run with ferrobridge-cli 0.3.0 on 2026-12-09 and shows its finding; the others (build, runtime and README findings) describe the setup (FB-004's `suggest` part and FB-008's double printing appear only on the full wjwwood/serial header; the drafts say so). None is 🔴; 19 drafts cover 21 findings. The owner files them and puts each link in the "Issue" column above; until then the column stays empty.
+
+| ID | Decision | Draft | Note |
+|---|---|---|---|
+| FB-001 | to file (owner) | [1](ferrobridge-issues-v0.1.md) | One issue with FB-002 |
+| FB-002 | to file (owner) | [1](ferrobridge-issues-v0.1.md) | One issue with FB-001 |
+| FB-003 | to file (owner) | [8](ferrobridge-issues-v0.1.md) | One issue with FB-017 |
+| FB-004 | to file (owner) | [9](ferrobridge-issues-v0.1.md) |  |
+| FB-005 | to file (owner) | [7](ferrobridge-issues-v0.1.md) |  |
+| FB-006 | to file (owner) | [3](ferrobridge-issues-v0.1.md) |  |
+| FB-007 | to file (owner) | [13](ferrobridge-issues-v0.1.md) |  |
+| FB-008 | to file (owner) | [2](ferrobridge-issues-v0.1.md) |  |
+| FB-009 | to file (owner) | [6](ferrobridge-issues-v0.1.md) |  |
+| FB-010 | to file (owner) | [15](ferrobridge-issues-v0.1.md) |  |
+| FB-011 | to file (owner) | [4](ferrobridge-issues-v0.1.md) |  |
+| FB-012 | to file (owner) | [19](ferrobridge-issues-v0.1.md) |  |
+| FB-013 | won't file | — | Both libclangs gave the same bridge for every header used; the README already says to use Homebrew LLVM, and `doctor` names the version it found |
+| FB-014 | to file (owner) | [10](ferrobridge-issues-v0.1.md) |  |
+| FB-015 | to file (owner) | [5](ferrobridge-issues-v0.1.md) |  |
+| FB-016 | to file (owner) | [14](ferrobridge-issues-v0.1.md) |  |
+| FB-017 | to file (owner) | [8](ferrobridge-issues-v0.1.md) | One issue with FB-003 |
+| FB-018 | to file (owner) | [17](ferrobridge-issues-v0.1.md) |  |
+| FB-019 | to file (owner) | [16](ferrobridge-issues-v0.1.md) |  |
+| FB-020 | to file (owner) | [18](ferrobridge-issues-v0.1.md) |  |
+| FB-021 | to file (owner) | [11](ferrobridge-issues-v0.1.md) |  |
+| FB-022 | to file (owner) | [12](ferrobridge-issues-v0.1.md) |  |
+
 ## Summary numbers (from the M0 measurement)
 | Library | Bound without config / total | With annotations | Reachable from safe Rust (raw → annotated) | Annotation lines | Facade (functions / lines) |
 |---|---|---|---|---|---|
